@@ -91,3 +91,17 @@ light, speckle cleanup, silhouette and depth-step outlines, `relight()` for torc
   stick limbs, ball hands, rigid cloth). The next quality steps: a proper sculpted body mesh, cloth
   with folds (or Blender cloth simulation), real hands, and more pixels for close shots. Then
   hand-painted detail passes on key frames, plus a darker, richer palette.
+
+## Proof of concept v2 (session 2, reviewed)
+
+`art_src/preview/poc3d_v2_sheet.png`, `poc3d_v2_walk.gif`. Changes, aimed at the user's three notes:
+- **Shadows:** Blender renders a lit pass with real cast shadows (sun with angle 0, one sample,
+  noise-free); shade.py turns it into bands. Shadows lean cool and highlights warm (`PAINT`).
+- **Walk:** a procedural gait (`leg_pose`): heel strike, loading, push-off, mid-swing knee flexion,
+  with the hip leading. `plant()` drops the root so the lowest foot touches the ground, so the bob
+  comes from the legs.
+- **Clothes:** lofted shapes (`tube()`) with fold ridges: a V-shaped torso, a flared angarkha skirt,
+  a baggy folded dhoti, front pleats, a hanging sash end, loose sleeves, calves, thumbs.
+
+Remaining: a thin white notch at the hem mid-stride (reads as the angarkha's side slit); torchlit
+whites go flat peach (the relight needs work); faces are small and dark at this size; the arms are thin.

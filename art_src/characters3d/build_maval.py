@@ -133,13 +133,13 @@ head = joint('head', neck, (0.0, 0, 0.08))
 # torso: angarkha over a lean V-shaped chest; skirt flares with folds to the upper thigh
 tube('angarkha', chest, [(0.42, 0.05, 0.075, 0.01), (0.395, 0.085, 0.16, 0.01), (0.34, 0.105, 0.185, 0.012),
                          (0.24, 0.112, 0.168, 0.015), (0.12, 0.097, 0.146, 0.008), (0.0, 0.09, 0.136)])
-tube('angarkha', pelvis, [(0.06, 0.092, 0.138), (-0.04, 0.112, 0.158), (-0.13, 0.142, 0.182),
-                          (-0.22, 0.168, 0.205)], pleats=9, amp=0.09)
+tube('angarkha', pelvis, [(0.06, 0.092, 0.138), (-0.04, 0.112, 0.158), (-0.13, 0.152, 0.182),
+                          (-0.22, 0.19, 0.208)], pleats=9, amp=0.05)
 tube('sash', pelvis, [(0.085, 0.098, 0.146), (0.05, 0.104, 0.153), (0.015, 0.1, 0.149)], pleats=11, amp=0.04)
 tube('sash', pelvis, [(0.02, 0.018, 0.03), (-0.1, 0.016, 0.038), (-0.2, 0.014, 0.045)],
      pleats=4, amp=0.3, loc=(0.075, 0.075, 0))                                           # sash end
-tube('dhoti', pelvis, [(-0.16, 0.02, 0.045), (-0.3, 0.025, 0.06), (-0.44, 0.03, 0.075)],
-     pleats=5, amp=0.35, loc=(0.11, 0, 0))                                               # front pleats (kaccha)
+tube('dhoti', pelvis, [(-0.2, 0.02, 0.045), (-0.32, 0.025, 0.06), (-0.46, 0.03, 0.075)],
+     pleats=5, amp=0.3, loc=(0.075, 0, 0))                                               # front pleats (kaccha)
 tube('skin', neck, [(0.1, 0.045, 0.048), (0.0, 0.05, 0.055), (-0.04, 0.055, 0.06)])
 
 # head: skull, jaw, nose, ears, eyes, brows, thick moustache, pheta with wraps and tail
@@ -181,7 +181,7 @@ for side, y in (('L', 0.17), ('R', -0.17)):
 legs, feet = {}, []
 for side, y in (('L', 0.085), ('R', -0.085)):
     hp = joint('hip_' + side, pelvis, (0, y, -0.06))
-    tube('dhoti', hp, [(-0.04, 0.1, 0.1), (-0.2, 0.108, 0.104), (-0.36, 0.094, 0.09), (-0.49, 0.078, 0.075),
+    tube('dhoti', hp, [(-0.11, 0.094, 0.094), (-0.2, 0.106, 0.102), (-0.36, 0.094, 0.09), (-0.49, 0.078, 0.075),
                        (-0.52, 0.07, 0.068)], pleats=7, amp=0.11)
     kn = joint('knee_' + side, hp, (0, 0, -0.44))
     tube('skin', kn, [(0.0, 0.052, 0.05), (-0.09, 0.06, 0.052, -0.01), (-0.22, 0.044, 0.042),
@@ -213,9 +213,9 @@ def bump(x, c, w):
 def leg_pose(ph):
     """thigh, knee, ankle angles (deg) for gait phase ph; 0 = heel strike with this leg forward.
     Negative thigh = forward (figure faces +X)."""
-    thigh = -21 * math.cos(ph) + 3
-    knee = 6 + 14 * bump(ph, 0.5, 0.45) + 58 * bump(ph, 4.0, 0.75)      # loading + swing flexion
-    ankle = -(thigh + knee) + 18 * bump(ph, 3.3, 0.45) - 8 * bump(ph, 0.0, 0.35)  # flat foot, push-off
+    thigh = -21 * math.cos(ph + 0.5) + 3                # hip flexion leads the swing
+    knee = 5 + 12 * bump(ph, 0.5, 0.45) + 42 * bump(ph, 4.4, 0.6)      # loading + mid-swing flexion
+    ankle = -(thigh + knee) + 22 * bump(ph, 3.4, 0.4) - 10 * bump(ph, 5.9, 0.4)  # flat foot, push-off, toe-up before strike
     return thigh, knee, ankle
 
 
