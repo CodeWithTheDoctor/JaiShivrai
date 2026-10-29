@@ -88,7 +88,14 @@ Notes for planning it:
    **Blasphemous-like realistic "pseudo-3D" pixel art with smooth 12 fps animation**, made by posing
    3D models in Blender and rendering them to pixel art with a code clean-up pass. C (Messenger
    style) is for gameplay, if any. Maharaj in the **film look** (saffron). Details and the user's
-   exact words: `docs/CHARACTER_STYLE.md`. Next: a one-character proof of concept.
+   exact words: `docs/CHARACTER_STYLE.md`.
+   **Done (session 2):** the Maval proof of concept went through v1–v7 and was approved ("drastically
+   better"). The character rules are now in STYLE_GUIDE.md (section "Characters"). Code:
+   `art_src/characters3d/` (`build_maval.py` = Blender figure + walk + cloth; `shade.py` = pixel look;
+   `sheet.py` = preview sheet + GIF). Run:
+   `Blender -b --factory-startup -P art_src/characters3d/build_maval.py -- <out> walk|turn`, then
+   `python3 art_src/characters3d/sheet.py <out> <preview_dir>`.
+   **Next: Maharaj in the film look** (research first, agree a design with the user, then model).
 3. Refactor the reusable generators out of `make_valley.py` into `art_src/pixel_toolkit.py`.
 4. **Animatic:** every shot as a rough blockout with timing, in a sequencer scene. Lock pacing.
 5. Polish shot by shot (Peace first, reusing the valley; then Terror).

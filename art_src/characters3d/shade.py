@@ -79,14 +79,24 @@ def shade(prefix, pal=None, key=(0.55, 0.6, 0.58), rim=None, lit=None, tones=(0.
         behind |= alpha & na & (depth - nd > 0.03)
     # inner outlines: where another part group is in front (the farther pixel gets the line)
     import os
+    soft_line = np.zeros_like(alpha)
     if os.path.exists(prefix + '_grp.png'):
+        import json
+        gj = os.path.join(os.path.dirname(prefix), 'groups.json')
+        soft = json.load(open(gj))['soft'] if os.path.exists(gj) else []
         grp = np.rint(load(prefix + '_grp.png')[..., 0] * 64).astype(int)
         pad_g = np.pad(grp, 1)
         for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             na = pad_a[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
             nd = pad_d[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
             ng = pad_g[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
-            behind |= alpha & na & (ng != grp) & (nd < depth - 0.0015)
+            hit = alpha & na & (ng != grp) & (nd < depth - 0.0015)
+            # pheta wrap bands over the pheta: a soft fold line in the shadow tone
+            is_soft = np.isin(ng, soft) & (mid == MATS.index('pheta'))
+            soft_line |= hit & is_soft
+            behind |= hit & ~is_soft
+    sel = soft_line & ~(edge | behind)
+    out[sel, :3] = pal['pheta'][1]
     line = edge | behind
     for i, m in enumerate(MATS):
         sel = line & (mid == i)
@@ -104,9 +114,14 @@ def relight(pal, shadow, light):
     return out
 
 
-TORCH = relight(DAY, shadow=(0.22, 0.24, 0.42), light=(1.15, 0.78, 0.52))
+TORCH = relight(DAY, shadow=(0.2, 0.22, 0.4), light=(1.0, 0.72, 0.5))
 TORCH_KEY = (-0.7, -0.05, 0.7)      # a torch held low, front-left
 
 
 # painterly default: shadows lean cool, lights lean warm
 PAINT = relight(DAY, shadow=(0.82, 0.88, 1.12), light=(1.05, 1.0, 0.93))
+
+# whites under torchlight: lit side warm cream, shadow side cool blue (not flat peach)
+_W = DAY['dhoti'].astype(float)
+_tw = np.array([[0.22, 0.24, 0.42], [0.36, 0.38, 0.6], [0.66, 0.56, 0.52], [0.95, 0.74, 0.52], [1.0, 0.82, 0.6]])
+TORCH['dhoti'] = np.clip(_W * _tw, 0, 255).astype(np.uint8)

@@ -197,8 +197,9 @@ for y in (0.05, -0.05):
 part('sphere', 'hair', head, loc=(-0.03, 0, 0.13), scale=(0.08, 0.084, 0.09))          # back hair
 part('sphere', 'pheta', head, loc=(-0.005, 0, 0.20), scale=(0.11, 0.1, 0.085))
 for i, (z, rr) in enumerate([(0.165, 0.103), (0.195, 0.106), (0.225, 0.096)]):
-    part('torus', 'pheta', head, loc=(0.008 * i, 0, z), R=rr, r=0.022,
-         rot=(0, math.radians(-8 + 6 * i), 0))
+    w = part('torus', 'pheta', head, loc=(0.008 * i, 0, z), R=rr, r=0.022,
+             rot=(0, math.radians(-8 + 6 * i), 0))
+    w['soft'] = 1                       # wrap bands: a soft line (shadow tone), not a hard outline
 part('cube', 'pheta', head, loc=(-0.11, 0, 0.06), scale=(0.02, 0.05, 0.16),
      rot=(0, math.radians(-12), 0))                                                    # shemla tail
 
@@ -252,6 +253,8 @@ def group_of(o):
     p = o.parent.name if o.parent else ''
     m = o['mat']
     if p in ('head', 'neck'):
+        if o.get('soft'):
+            return 'pheta_wrap%d' % round(o.location.z * 1000)   # each band its own group
         return 'pheta' if m == 'pheta' else 'head'
     if p in ('chest', 'pelvis'):
         if m == 'angarkha': return 'torso'
@@ -271,6 +274,9 @@ def group_of(o):
 GROUPS = {}
 for o in [o for o in scene.objects if o.type == 'MESH']:
     o['grp'] = GROUPS.setdefault(group_of(o), len(GROUPS) + 1)
+import json
+with open(os.path.join(OUT, 'groups.json'), 'w') as fh:     # shade.py: which groups get soft lines
+    json.dump({'soft': [v for k, v in GROUPS.items() if k.startswith('pheta_wrap')]}, fh)
 
 
 # ---------------------------------------------------------------- poses

@@ -67,6 +67,35 @@ frame is `art_src/preview/v6_final_frame.png`.
 - **Banyan (vad):** a massive trunk of fused, twisted root-columns converging upward, pale grey-tan; curtains of reddish-brown aerial roots; a lush dome canopy built from leaf clumps.
 - **Title:** gold metal pixel lettering with a bevel and a Devanagari-style headline bar, "॥ जय शिवराय ॥" above, dhal ornaments, and a curved talwar in the menu version (`art_src/make_title.py`).
 
+## Characters (agreed in session 2; reference: `art_src/preview/poc3d_v7_sheet.png`, `poc3d_v7_walk.gif`)
+
+The user's verdict on v6: "drastically better". The look and the rules that got there:
+
+- **Method:** jointed 3D figures built by code in Blender (`art_src/characters3d/build_maval.py`),
+  rendered without anti-aliasing as raw passes (material ID, normal, depth, part group); the pixel
+  look is made in numpy (`shade.py`). Not hand-drawn sprites; not AI.
+- **Realistic proportions** (~7.3 heads), seen from any angle: three-quarter views, turnarounds,
+  dramatic angles. Not flat side views. ~137 px tall for a medium-wide shot at 960×540.
+- **Simple shading, crisp borders.** Three tones per material (shadow, base, light) from the surface
+  normal only. **No realistic cast shadows** on characters ("the person doesn't need that much
+  realism"); they stacked into dirty dark spots. The darkest tone is reserved for lines.
+- **Lines:** the silhouette, plus a line on the farther part wherever one body part overlaps another
+  (sleeve over shirt, pheta over skin, arm over sash). Soft lines (in the shadow tone) for folds such
+  as the pheta's wrap bands. **No lines on facial features**: a noisy face reads as deformed.
+- **Faces:** clean and minimal in body shots (skin, one eye, a brow, the moustache). Emotion goes in
+  close-ups drawn at a much larger scale (e.g. T4, Maharaj's moments). The game may be played on an
+  iPad (faces are ~4–5 mm on screen there).
+- **Motion:** legs from normative clinical gait curves; a smooth step-rate bob (no per-frame
+  snapping); arms ~15° forward / ~25° back, trailing the body, elbow bending on the forward swing.
+  16 frames per stride at 12 fps. **Cloth is simulated** (skirt, sash end), pinned at the waist and
+  pushed by the limbs.
+- **Props must read in flat shading:** give them their identifying shape and a contrasting material
+  (the dhal needs its dome, brass rim and bosses, or it reads as a bag).
+- **Relighting** is a palette re-tint (`relight()`, `TORCH`): night shadows go deep blue-violet, and
+  whites go warm cream on the lit side and cool blue in shadow, never flat peach.
+- **Gameplay** (if the game has any): the user's Messenger style (style C, black outline).
+- **Maharaj:** the **film look** (saffron), not the white jama of the period portraits.
+
 ## Typography
 
 - **Title:** Cinzel Black as the base, rendered aliased, then treated as pixel gold metal.
