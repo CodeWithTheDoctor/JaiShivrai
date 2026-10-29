@@ -2,7 +2,7 @@
 and render three raw passes per frame (material ID, camera-space normal, depth) with
 no anti-aliasing. shade.py turns the passes into pixel art.
 
-Run:  Blender -b --factory-startup -P build_maval.py -- <out_dir> <mode>
+Run:  Blender -b --factory-startup -P build_maval.py -- <out_dir> <mode> [maval|maharaj]
 mode: walk  (16-frame walk cycle with cloth simulation, 3/4 view)  |  turn  (8-angle turnaround, standing)
 """
 import bpy, math, sys, os
@@ -10,13 +10,16 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 OUT, MODE = argv[0], argv[1]
+CHAR = argv[2] if len(argv) > 2 else 'maval'          # maval | maharaj
+MH = CHAR == 'maharaj'
 os.makedirs(OUT, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 # ---------------------------------------------------------------- materials (ID colours)
-MATS = ['skin', 'hair', 'pheta', 'angarkha', 'sash', 'dhoti', 'shield', 'steel', 'boss']
+MATS = ['skin', 'hair', 'pheta', 'angarkha', 'sash', 'dhoti', 'shield', 'steel', 'boss',
+        'jama', 'pearl', 'churi', 'tilak']
 ID = {m: (i + 1) / 16.0 for i, m in enumerate(MATS)}     # red channel encodes the material
 
 
@@ -164,20 +167,35 @@ chest = joint('chest', pelvis, (0, 0, 0.12))
 neck = joint('neck', chest, (0.015, 0, 0.365))
 head = joint('head', neck, (0.0, 0, 0.08))
 
+COAT = 'jama' if MH else 'angarkha'
 # torso: angarkha over a lean V-shaped chest; skirt flares with folds to the upper thigh
-tube('angarkha', chest, [(0.42, 0.05, 0.075, 0.01), (0.395, 0.085, 0.16, 0.01), (0.34, 0.105, 0.185, 0.012),
+tube(COAT, chest, [(0.42, 0.05, 0.075, 0.01), (0.395, 0.085, 0.16, 0.01), (0.34, 0.105, 0.185, 0.012),
                          (0.24, 0.112, 0.168, 0.015), (0.12, 0.097, 0.146, 0.008), (0.0, 0.09, 0.136),
                          (-0.12, 0.09, 0.136)])
-SKIRT = tube('angarkha', pelvis, [(0.11, 0.092, 0.138), (0.05, 0.098, 0.146), (-0.01, 0.106, 0.154),
-                                  (-0.06, 0.117, 0.163), (-0.11, 0.132, 0.174), (-0.16, 0.152, 0.186),
-                                  (-0.21, 0.172, 0.2), (-0.26, 0.192, 0.212)],
-             seg=40, pleats=9, amp=0.05, cap=False)
-tube('sash', pelvis, [(0.085, 0.098, 0.146), (0.05, 0.104, 0.153), (0.015, 0.1, 0.149)], pleats=11, amp=0.04)
-SASH_END = tube('sash', pelvis, [(0.02, 0.018, 0.03), (-0.05, 0.017, 0.034), (-0.1, 0.016, 0.038),
-                                 (-0.15, 0.015, 0.042), (-0.2, 0.014, 0.045)],
-                pleats=4, amp=0.3, loc=(0.075, 0.075, 0), seg=16, cap=False)        # sash end
-tube('dhoti', pelvis, [(-0.25, 0.02, 0.045), (-0.35, 0.025, 0.06), (-0.47, 0.03, 0.075)],
-     pleats=5, amp=0.3, loc=(0.06, 0, 0))                                               # front pleats (kaccha)
+if MH:
+    # long jama: fitted at the waist, a full flare to below the knee (the Dhurandhar silhouette)
+    SKIRT = tube('jama', pelvis, [(0.11, 0.094, 0.14), (0.04, 0.1, 0.148), (-0.04, 0.12, 0.162),
+                                  (-0.13, 0.142, 0.178), (-0.23, 0.17, 0.2), (-0.34, 0.195, 0.222),
+                                  (-0.45, 0.22, 0.242), (-0.56, 0.24, 0.258), (-0.66, 0.255, 0.27)],
+                 seg=48, pleats=13, amp=0.1, cap=False)
+    # wide patka with two long hanging ends at the front
+    tube('sash', pelvis, [(0.1, 0.1, 0.15), (0.06, 0.108, 0.158), (0.01, 0.106, 0.156), (-0.02, 0.1, 0.15)],
+         pleats=13, amp=0.04)
+    SASH_ENDS = [tube('sash', pelvis, [(0.0, 0.014, 0.045), (-0.1, 0.014, 0.05), (-0.2, 0.013, 0.054),
+                                       (-0.3, 0.013, 0.058), (-0.38, 0.012, 0.06)],
+                      pleats=3, amp=0.12, loc=(0.115, dy, 0), seg=16, cap=False) for dy in (0.045, -0.035)]
+else:
+    SKIRT = tube('angarkha', pelvis, [(0.11, 0.092, 0.138), (0.05, 0.098, 0.146), (-0.01, 0.106, 0.154),
+                                      (-0.06, 0.117, 0.163), (-0.11, 0.132, 0.174), (-0.16, 0.152, 0.186),
+                                      (-0.21, 0.172, 0.2), (-0.26, 0.192, 0.212)],
+                 seg=40, pleats=9, amp=0.05, cap=False)
+    tube('sash', pelvis, [(0.085, 0.098, 0.146), (0.05, 0.104, 0.153), (0.015, 0.1, 0.149)], pleats=11, amp=0.04)
+    SASH_END = tube('sash', pelvis, [(0.02, 0.018, 0.03), (-0.05, 0.017, 0.034), (-0.1, 0.016, 0.038),
+                                     (-0.15, 0.015, 0.042), (-0.2, 0.014, 0.045)],
+                    pleats=4, amp=0.3, loc=(0.075, 0.075, 0), seg=16, cap=False)        # sash end
+    tube('dhoti', pelvis, [(-0.25, 0.02, 0.045), (-0.35, 0.025, 0.06), (-0.47, 0.03, 0.075)],
+         pleats=5, amp=0.3, loc=(0.06, 0, 0))                                               # front pleats (kaccha)
+    SASH_ENDS = [SASH_END]
 tube('skin', neck, [(0.1, 0.045, 0.048), (0.0, 0.05, 0.055), (-0.04, 0.055, 0.06)])
 
 # head: skull, jaw, nose, ears, eyes, brows, thick moustache, pheta with wraps and tail
@@ -190,30 +208,68 @@ for y in (0.08, -0.08):
 for y in (0.033, -0.033):
     part('sphere', 'hair', head, loc=(0.086, y, 0.118), scale=(0.008, 0.011, 0.008))   # eyes
     part('sphere', 'hair', head, loc=(0.088, y, 0.145), scale=(0.01, 0.027, 0.007))    # brows
-part('sphere', 'hair', head, loc=(0.093, 0, 0.066), scale=(0.022, 0.062, 0.014))       # moustache
-for y in (0.05, -0.05):
-    part('sphere', 'hair', head, loc=(0.085, y, 0.06), scale=(0.016, 0.022, 0.012),
-         rot=(math.radians(25 if y > 0 else -25), 0, 0))                               # curled ends
-part('sphere', 'hair', head, loc=(-0.03, 0, 0.13), scale=(0.08, 0.084, 0.09))          # back hair
-part('sphere', 'pheta', head, loc=(-0.005, 0, 0.20), scale=(0.11, 0.1, 0.085))
-for i, (z, rr) in enumerate([(0.165, 0.103), (0.195, 0.106), (0.225, 0.096)]):
-    w = part('torus', 'pheta', head, loc=(0.008 * i, 0, z), R=rr, r=0.022,
-             rot=(0, math.radians(-8 + 6 * i), 0))
-    w['soft'] = 1                       # wrap bands: a soft line (shadow tone), not a hard outline
-part('cube', 'pheta', head, loc=(-0.11, 0, 0.06), scale=(0.02, 0.05, 0.16),
-     rot=(0, math.radians(-12), 0))                                                    # shemla tail
+if MH:
+    # upturned moustache, long sideburns, pointed beard, pearl earring, chandrakor tilak
+    part('sphere', 'hair', head, loc=(0.094, 0, 0.066), scale=(0.02, 0.058, 0.013))
+    for y in (0.05, -0.05):
+        part('sphere', 'hair', head, loc=(0.086, y, 0.072), scale=(0.014, 0.024, 0.011),
+             rot=(math.radians(-35 if y > 0 else 35), 0, 0))                       # upturned ends
+        part('sphere', 'hair', head, loc=(0.025, y * 1.5, 0.065), scale=(0.028, 0.009, 0.05))  # sideburns
+    part('sphere', 'hair', head, loc=(0.055, 0, 0.012), scale=(0.042, 0.058, 0.03))       # beard on the jaw
+    part('cone', 'hair', head, loc=(0.085, 0, -0.03), r1=0.002, r2=0.04, depth=0.08,
+         rot=(0, math.radians(-28), 0))                                                  # pointed beard
+    part('sphere', 'hair', head, loc=(-0.03, 0, 0.13), scale=(0.08, 0.084, 0.09))          # back hair
+    for y in (0.085, -0.085):
+        pe = part('sphere', 'pearl', head, loc=(0.0, y, 0.065), scale=(0.012, 0.012, 0.014))  # bhikbali
+        pe['g'] = 'head'
+    t = part('sphere', 'tilak', head, loc=(0.093, 0, 0.16), scale=(0.006, 0.02, 0.008))   # chandrakor
+    t['g'] = 'head'
+    # jire-top: a tall crown rising to a peak at the back, wrapped bands, sarpech, plume, pearl strings
+    part('sphere', 'pheta', head, loc=(-0.02, 0, 0.225), scale=(0.112, 0.102, 0.118),
+         rot=(0, math.radians(-14), 0))                                                  # crown, leaning back
+    part('sphere', 'pheta', head, loc=(-0.075, 0, 0.3), scale=(0.05, 0.06, 0.045))        # knot at the back
+    for i, (z, rr) in enumerate([(0.165, 0.104), (0.2, 0.108), (0.235, 0.1)]):
+        w = part('torus', 'pheta', head, loc=(0.008 * i, 0, z), R=rr, r=0.02,
+                 rot=(0, math.radians(-10 + 7 * i), 0))
+        w['soft'] = 1
+    sp = part('sphere', 'boss', head, loc=(0.105, 0, 0.215), scale=(0.016, 0.03, 0.03))   # sarpech jewel
+    sp['g'] = 'jewel'
+    pl = part('cone', 'pearl', head, loc=(0.04, 0, 0.335), r1=0.005, r2=0.026, depth=0.12,
+              rot=(0, math.radians(-58), 0))                                            # kalgi, swept back
+    pl['g'] = 'plume'
+    for k, rr in enumerate((0.075, 0.095)):                                             # necklace strands
+        nk = part('torus', 'pearl', chest, loc=(0.03 + 0.015 * k, 0, 0.39 - 0.05 * k), R=rr, r=0.008,
+                  rot=(0, math.radians(-25), 0))
+        nk['g'] = 'necklace'
+else:
+    part('sphere', 'hair', head, loc=(0.093, 0, 0.066), scale=(0.022, 0.062, 0.014))       # moustache
+    for y in (0.05, -0.05):
+        part('sphere', 'hair', head, loc=(0.085, y, 0.06), scale=(0.016, 0.022, 0.012),
+             rot=(math.radians(25 if y > 0 else -25), 0, 0))                               # curled ends
+    part('sphere', 'hair', head, loc=(-0.03, 0, 0.13), scale=(0.08, 0.084, 0.09))          # back hair
+    part('sphere', 'pheta', head, loc=(-0.005, 0, 0.20), scale=(0.11, 0.1, 0.085))
+    for i, (z, rr) in enumerate([(0.165, 0.103), (0.195, 0.106), (0.225, 0.096)]):
+        w = part('torus', 'pheta', head, loc=(0.008 * i, 0, z), R=rr, r=0.022,
+                 rot=(0, math.radians(-8 + 6 * i), 0))
+        w['soft'] = 1                       # wrap bands: a soft line (shadow tone), not a hard outline
+    part('cube', 'pheta', head, loc=(-0.11, 0, 0.06), scale=(0.02, 0.05, 0.16),
+         rot=(0, math.radians(-12), 0))                                                    # shemla tail
 
 # arms: deltoid cap, loose bell sleeve to the elbow, muscled forearm, flat relaxed hand
 arms = {}
 for side, y in (('L', 0.168), ('R', -0.168)):
     sgn = 1 if side == 'L' else -1
     sh = joint('shoulder_' + side, chest, (0, y, 0.345))
-    part('sphere', 'angarkha', sh, loc=(0, 0.005 * sgn, -0.01), scale=(0.058, 0.055, 0.06))
-    tube('angarkha', sh, [(0.0, 0.052, 0.05), (-0.1, 0.05, 0.046), (-0.2, 0.054, 0.05),
+    part('sphere', COAT, sh, loc=(0, 0.005 * sgn, -0.01), scale=(0.058, 0.055, 0.06))
+    tube(COAT, sh, [(0.0, 0.052, 0.05), (-0.1, 0.05, 0.046), (-0.2, 0.054, 0.05),
                           (-0.27, 0.064, 0.058), (-0.29, 0.066, 0.06)], pleats=4, amp=0.12)
     el = joint('elbow_' + side, sh, (0, 0, -0.28))
-    tube('skin', el, [(0.0, 0.036, 0.034), (-0.05, 0.042, 0.037), (-0.12, 0.036, 0.032),
-                      (-0.2, 0.026, 0.024), (-0.235, 0.024, 0.022)])
+    if MH:
+        tube(COAT, el, [(0.02, 0.05, 0.048), (-0.08, 0.046, 0.043), (-0.17, 0.038, 0.035),
+                        (-0.225, 0.034, 0.031), (-0.235, 0.034, 0.031)], pleats=5, amp=0.1)
+    else:
+        tube('skin', el, [(0.0, 0.036, 0.034), (-0.05, 0.042, 0.037), (-0.12, 0.036, 0.032),
+                          (-0.2, 0.026, 0.024), (-0.235, 0.024, 0.022)])
     wr = joint('wrist_' + side, el, (0, 0, -0.235))
     part('sphere', 'skin', wr, loc=(0.004, 0, -0.045), scale=(0.034, 0.016, 0.052))    # palm+fingers
     part('sphere', 'skin', wr, loc=(0.028, 0.01 * sgn, -0.028), scale=(0.011, 0.011, 0.028),
@@ -224,25 +280,39 @@ for side, y in (('L', 0.168), ('R', -0.168)):
 legs, feet = {}, []
 for side, y in (('L', 0.085), ('R', -0.085)):
     hp = joint('hip_' + side, pelvis, (0, y, -0.06))
-    tube('dhoti', hp, [(-0.17, 0.084, 0.084), (-0.23, 0.104, 0.1), (-0.36, 0.094, 0.09), (-0.49, 0.078, 0.075),
-                       (-0.52, 0.07, 0.068)], pleats=7, amp=0.11)
-    kn = joint('knee_' + side, hp, (0, 0, -0.44))
-    tube('skin', kn, [(0.0, 0.052, 0.05), (-0.09, 0.06, 0.052, -0.01), (-0.22, 0.044, 0.042),
-                      (-0.37, 0.03, 0.03), (-0.42, 0.03, 0.03)])
-    an = joint('ankle_' + side, kn, (0, 0, -0.42))
-    feet.append(part('sphere', 'skin', an, loc=(0.06, 0, -0.03), scale=(0.115, 0.042, 0.032)))
-    feet.append(part('sphere', 'skin', an, loc=(-0.01, 0, -0.03), scale=(0.04, 0.035, 0.035)))  # heel
+    if MH:
+        tube('churi', hp, [(-0.1, 0.085, 0.085), (-0.25, 0.075, 0.072), (-0.44, 0.055, 0.052)])
+        kn = joint('knee_' + side, hp, (0, 0, -0.44))
+        tube('churi', kn, [(0.02, 0.054, 0.052), (-0.1, 0.056, 0.05, -0.008), (-0.25, 0.042, 0.04),
+                           (-0.36, 0.038, 0.036), (-0.42, 0.04, 0.038)], pleats=6, amp=0.12)
+        an = joint('ankle_' + side, kn, (0, 0, -0.42))
+        feet.append(part('sphere', 'churi', an, loc=(0.06, 0, -0.028), scale=(0.12, 0.045, 0.036)))
+        feet.append(part('sphere', 'churi', an, loc=(-0.01, 0, -0.03), scale=(0.042, 0.038, 0.038)))
+        tip = part('cone', 'boss', an, loc=(0.18, 0, -0.012), r1=0.018, r2=0.003, depth=0.05,
+                   rot=(0, math.radians(60), 0))                                         # curled mojari toe
+        feet.append(tip)
+    else:
+        tube('dhoti', hp, [(-0.17, 0.084, 0.084), (-0.23, 0.104, 0.1), (-0.36, 0.094, 0.09), (-0.49, 0.078, 0.075),
+                           (-0.52, 0.07, 0.068)], pleats=7, amp=0.11)
+        kn = joint('knee_' + side, hp, (0, 0, -0.44))
+        tube('skin', kn, [(0.0, 0.052, 0.05), (-0.09, 0.06, 0.052, -0.01), (-0.22, 0.044, 0.042),
+                          (-0.37, 0.03, 0.03), (-0.42, 0.03, 0.03)])
+        an = joint('ankle_' + side, kn, (0, 0, -0.42))
+        feet.append(part('sphere', 'skin', an, loc=(0.06, 0, -0.03), scale=(0.115, 0.042, 0.032)))
+        feet.append(part('sphere', 'skin', an, loc=(-0.01, 0, -0.03), scale=(0.04, 0.035, 0.035)))  # heel
     legs[side] = (hp, kn, an)
 
 # round dhal (shield) on the back; talwar at the left hip, hilt forward, tip down-back
 # domed leather face, brass rim ring, four brass bosses: what makes a dhal read as a dhal
-part('sphere', 'shield', chest, loc=(-0.125, 0, 0.17), scale=(0.045, 0.2, 0.2))
-part('torus', 'boss', chest, loc=(-0.13, 0, 0.17), R=0.195, r=0.014, rot=(0, math.radians(90), 0))
-for dy, dz in ((0.06, 0.06), (-0.06, 0.06), (0.06, -0.06), (-0.06, -0.06)):
-    part('sphere', 'boss', chest, loc=(-0.163, dy, 0.17 + dz), scale=(0.024, 0.024, 0.024))
-part('cube', 'steel', pelvis, loc=(-0.06, 0.15, -0.22), scale=(0.022, 0.018, 0.62),
-     rot=(0, math.radians(35), 0))                                                     # scabbard
-part('cube', 'boss', pelvis, loc=(0.16, 0.15, 0.05), scale=(0.025, 0.025, 0.1),
+if not MH:
+    part('sphere', 'shield', chest, loc=(-0.125, 0, 0.17), scale=(0.045, 0.2, 0.2))
+    part('torus', 'boss', chest, loc=(-0.13, 0, 0.17), R=0.195, r=0.014, rot=(0, math.radians(90), 0))
+    for dy, dz in ((0.06, 0.06), (-0.06, 0.06), (0.06, -0.06), (-0.06, -0.06)):
+        part('sphere', 'boss', chest, loc=(-0.163, dy, 0.17 + dz), scale=(0.024, 0.024, 0.024))
+SW_Y, SW_X = (0.2, 16) if MH else (0.15, 0)         # Maharaj: outside the flared jama, splayed out
+part('cube', 'steel', pelvis, loc=(-0.06, SW_Y + (0.06 if MH else 0), -0.22), scale=(0.022, 0.018, 0.62),
+     rot=(math.radians(SW_X), math.radians(35), 0))                                    # scabbard
+part('cube', 'boss', pelvis, loc=(0.16, SW_Y - 0.02 if MH else 0.15, 0.05), scale=(0.025, 0.025, 0.1),
      rot=(0, math.radians(35), 0))                                                     # hilt
 
 
@@ -250,6 +320,8 @@ part('cube', 'boss', pelvis, loc=(0.16, 0.15, 0.05), scale=(0.025, 0.025, 0.1),
 # A line is drawn where one group overlaps another. Facial features share the head's group so the
 # face stays clean; the pheta is its own group so the hat/skin border gets a line.
 def group_of(o):
+    if o.get('g'):
+        return o['g']
     p = o.parent.name if o.parent else ''
     m = o['mat']
     if p in ('head', 'neck'):
@@ -257,7 +329,7 @@ def group_of(o):
             return 'pheta_wrap%d' % round(o.location.z * 1000)   # each band its own group
         return 'pheta' if m == 'pheta' else 'head'
     if p in ('chest', 'pelvis'):
-        if m == 'angarkha': return 'torso'
+        if m in ('angarkha', 'jama'): return 'torso'
         if m in ('shield', 'boss') and p == 'chest': return 'shield'
         if m in ('steel', 'boss'): return 'sword'
         if m == 'skin': return 'head'
@@ -448,7 +520,7 @@ def add_cloth(ob, pin_above, stiff=6.0, mass=0.15):
 
 def add_colliders():
     for o in meshes:
-        if o in (SKIRT, SASH_END) or o['mat'] in ('pheta', 'hair', 'boss', 'steel'):
+        if o == SKIRT or o in SASH_ENDS or o['mat'] in ('pheta', 'hair', 'boss', 'steel', 'pearl', 'tilak'):
             continue
         o.modifiers.new('col', 'COLLISION')
         o.collision.thickness_outer = 0.02 if o.parent and o.parent.name.startswith(('elbow', 'wrist')) else 0.008
@@ -467,7 +539,7 @@ if MODE == 'walk':
         for j in joints:
             j.keyframe_insert('rotation_euler', frame=F)
         root.keyframe_insert('location', frame=F)
-    for m in (add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.1), add_cloth(SASH_END, 0.0, stiff=3.0, mass=0.08)):
+    for m in [add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.1)] + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]:
         m.point_cache.frame_start, m.point_cache.frame_end = 1, N * CYC
     add_colliders()
     for F in range(1, N * CYC + 1):              # step the simulation in order; render the last cycle
@@ -477,6 +549,18 @@ if MODE == 'walk':
             render_passes(f'walk{f:02d}')
 elif MODE == 'turn':
     set_stand()
+    joints = [o for o in scene.objects if o.type == 'EMPTY']
+    scene.render.fps = 12
+    scene.frame_start, scene.frame_end = 1, 30
+    for F in (1, 30):
+        for j in joints:
+            j.keyframe_insert('rotation_euler', frame=F)
+        root.keyframe_insert('location', frame=F)
+    for m in [add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.1)] + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]:
+        m.point_cache.frame_start, m.point_cache.frame_end = 1, 30
+    add_colliders()
+    for F in range(1, 31):
+        scene.frame_set(F)
     for i in range(8):
         aim(i * 45, 8)
         bpy.context.view_layer.update()

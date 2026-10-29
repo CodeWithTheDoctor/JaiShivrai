@@ -175,3 +175,32 @@ still seems to clip through the skirt, and the shield "looks like a bag now".
 - **Hand vs skirt:** the arms hang 12 deg outward (was 9), forearm and hand colliders are thicker
   (2 cm) and the cloth keeps a 1.2 cm collision distance.
 - The lit passes are no longer rendered (characters use simple shading).
+
+## Maharaj v1 (session 2)
+
+Render: `Blender -b --factory-startup -P art_src/characters3d/build_maval.py -- <out> turn|walk maharaj`,
+then `python3 art_src/characters3d/sheet.py <out> <dir> maharaj`. Previews: `art_src/preview/maharaj_v1_*`.
+
+**References** (`art_src/refs/set5_maharaj/`, sources in `sources.txt`): M. V. Dhurandhar's paintings
+(1920s, public domain), where the popular "film look" comes from, plus statue photos (Raigad, Pratapgad).
+Film stills are copyrighted, so they are for discussion only. Visual facts used:
+1. A tall pagdi / jire-top with a jewelled sarpech at the front and a plume (kalgi).
+2. A long pointed beard, an upturned moustache, long sideburns, an aquiline nose, a pearl earring (bhikbali).
+3. A long jama with a fitted chest and a very full skirt that flares in motion; full sleeves.
+4. A wide patka (gold/saffron) with long ends hanging at the front.
+5. Red churidar and red-gold mojari with curled toes; strands of pearls; a talwar at the hip.
+6. The film look: saffron dominant, and the chandrakor tilak.
+
+**Build:** the same skeleton, walk and cloth as the Maval. The jama skirt and both patka ends are
+simulated cloth; the turnaround also lets the cloth settle (30 frames) before rendering. The sword
+hangs outside the jama. Colour options from one render: **A** ivory jama, **B** full saffron jama
+(saffron jire-top and a gold-saffron patka in both).
+
+**Iterations before showing the user:** v0 read as a dress (a rigid cone) with a gnome-hat jire-top and a
+candle-like plume; the pearl loops looked like headphones; the sleeves were elbow length. v1 fixes:
+cloth-settled skirt with deeper folds, a rounder crown leaning back with a knot, a swept-back plume,
+no face loops, full sleeves, the beard on the jaw only (the face was a dark blob), wider and stiffer
+sash ends (they broke into gold flecks), the sword outside the jama (it was poking through).
+
+**Open:** the jire-top's exact shape (the real jire-top has a distinctive profile; the user may have a
+reference); the chandrakor is only 1 px at this size; the front-view sash ends are still slightly broken.

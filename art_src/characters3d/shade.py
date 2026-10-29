@@ -3,7 +3,8 @@ palette-locked cel shading, a rim light, speckle cleanup, silhouette and depth o
 import numpy as np
 from PIL import Image
 
-MATS = ['skin', 'hair', 'pheta', 'angarkha', 'sash', 'dhoti', 'shield', 'steel', 'boss']
+MATS = ['skin', 'hair', 'pheta', 'angarkha', 'sash', 'dhoti', 'shield', 'steel', 'boss',
+        'jama', 'pearl', 'churi', 'tilak']
 
 
 def ramp(*hexes):
@@ -21,7 +22,13 @@ DAY = {   # 5 tones each, dark -> light
     'shield': ramp('1a100a', '382214', '583820', '78522e', '946c3c'),
     'steel': ramp('1a1c24', '383e4a', '687080', 'a0a8b4', 'dce2ea'),
     'boss': ramp('382208', '6c4814', 'a6762a', 'd6a848', 'f6d67e'),
+    'jama': WHITE,
+    'pearl': ramp('5e584c', '9a9282', 'dcd4c2', 'f4eee0', 'ffffff'),
+    'churi': ramp('2a0808', '581414', '8a2020', 'b03228', 'd04a34'),
+    'tilak': ramp('5a0a08', 'a01810', 'd8301c', 'f04a28', 'ff7040'),
 }
+GOLD_SASH = ramp('4a2806', '8a500e', 'c8861c', 'eeb03a', 'ffd870')
+SAFFRON_COAT = ramp('4e1c06', '9a420c', 'dc7420', 'f8a040', 'ffcc78')
 
 
 def load(path, n=None):
@@ -125,3 +132,7 @@ PAINT = relight(DAY, shadow=(0.82, 0.88, 1.12), light=(1.05, 1.0, 0.93))
 _W = DAY['dhoti'].astype(float)
 _tw = np.array([[0.22, 0.24, 0.42], [0.36, 0.38, 0.6], [0.66, 0.56, 0.52], [0.95, 0.74, 0.52], [1.0, 0.82, 0.6]])
 TORCH['dhoti'] = np.clip(_W * _tw, 0, 255).astype(np.uint8)
+
+# Maharaj (film look): A = ivory jama, B = full saffron jama. Saffron jire-top and gold-saffron patka in both.
+MH_A = relight(dict(DAY, sash=GOLD_SASH), shadow=(0.82, 0.88, 1.12), light=(1.05, 1.0, 0.93))
+MH_B = relight(dict(DAY, sash=GOLD_SASH, jama=SAFFRON_COAT), shadow=(0.82, 0.88, 1.12), light=(1.05, 1.0, 0.93))
