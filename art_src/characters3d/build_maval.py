@@ -19,13 +19,13 @@ scene = bpy.context.scene
 
 # ---------------------------------------------------------------- materials (ID colours)
 MATS = ['skin', 'hair', 'pheta', 'angarkha', 'sash', 'dhoti', 'shield', 'steel', 'boss',
-        'jama', 'pearl', 'churi', 'tilak', 'shela', 'armor', 'flag', 'kavdi']
+        'jama', 'pearl', 'churi', 'tilak', 'shela', 'armor', 'flag', 'kavdi', 'pagdi_red', 'stone']
 ID = {m: (i + 1) / 32.0 for i, m in enumerate(MATS)}     # red channel encodes the material
 LOOK = argv[3] if len(argv) > 3 else 'darbar'          # Maharaj looks: darbar | raja | rann
 
 # Pattern channel (green of the ID pass): 1.0 = gold zari, 0.5 = trim border, 0 = plain.
 # Drawn in each object's Generated coordinates, so it sticks to the cloth as it moves.
-PATTERN = {'pheta': 'stripes', 'sash': 'stripes', 'jama': 'buttis', 'shela': 'buttis',
+PATTERN = {'pheta': 'stripes', 'pagdi_red': 'stripes', 'sash': 'stripes', 'jama': 'buttis_gold', 'shela': 'buttis',
            'armor': 'edges', 'churi': 'none'}
 
 
@@ -43,13 +43,16 @@ def pattern_socket(nt, kind):
         d = math('ADD', math('ADD', sx.outputs['X'], sx.outputs['Z']), math('MULTIPLY', sx.outputs['Y'], 0.6))
         f = math('FRACT', math('MULTIPLY', d, 5.5))
         return math('LESS_THAN', f, 0.3)
-    if kind in ('buttis', 'edges'):
-        trim = math('LESS_THAN', sx.outputs['Z'], 0.045)           # hem / cuff border
+    if kind in ('buttis', 'buttis_gold', 'edges'):
+        trim = math('LESS_THAN', sx.outputs['Z'], 0.075 if kind == 'buttis_gold' else 0.045)   # hem / cuff border
         nt_ = N('ShaderNodeAttribute'); nt_.attribute_type = 'OBJECT'; nt_.attribute_name = 'notrim'
         trim = math('MULTIPLY', trim, math('SUBTRACT', 1.0, nt_.outputs['Fac']))
         if kind == 'edges':
             e = math('MAXIMUM', math('GREATER_THAN', sx.outputs['Z'], 0.95), trim)
             return math('MULTIPLY', e, 0.5)
+        ab = N('ShaderNodeAttribute'); ab.attribute_type = 'OBJECT'; ab.attribute_name = 'border'
+        side_b = math('MAXIMUM', math('LESS_THAN', sx.outputs['Y'], 0.12), math('GREATER_THAN', sx.outputs['Y'], 0.88))
+        side_b = math('MULTIPLY', side_b, ab.outputs['Fac'])
         vo = N('ShaderNodeTexVoronoi'); vm = N('ShaderNodeVectorMath'); vm.operation = 'SCALE'
         vm.inputs['Scale'].default_value = 4.0; L(tc.outputs['Generated'], vm.inputs[0]); L(vm.outputs[0], vo.inputs['Vector'])
         dots = math('LESS_THAN', vo.outputs['Distance'], 0.18)
@@ -59,7 +62,10 @@ def pattern_socket(nt, kind):
                     math('ADD', math('MULTIPLY', sx.outputs['Z'], 0.85), 0.05))), 0.035)
         front = math('GREATER_THAN', sx.outputs['X'], 0.5)
         wrap = math('MULTIPLY', math('MULTIPLY', band, front), aw.outputs['Fac'])
-        return math('MAXIMUM', dots, math('MULTIPLY', math('MAXIMUM', trim, wrap), 0.5))
+        if kind == 'buttis_gold':                  # jama: hem, cuffs and wrap edged in GOLD zari, a wide hem band
+            return math('MAXIMUM', dots, math('MAXIMUM', trim, wrap))
+        return math('MAXIMUM', math('MULTIPLY', dots, math('SUBTRACT', 1.0, side_b)),
+                    math('MULTIPLY', math('MAXIMUM', math('MAXIMUM', trim, wrap), side_b), 0.5))
     return None
 
 
@@ -239,19 +245,16 @@ NK = 1.3 if MH else 1.0                                  # a warrior's neck
 tube('skin', neck, [(0.1, 0.045 * NK, 0.048 * NK), (0.0, 0.05 * NK, 0.055 * NK), (-0.04, 0.055 * NK, 0.06 * NK)])
 
 # head: skull, jaw, nose, ears, eyes, brows, thick moustache, pheta with wraps and tail
-if MH:      # a long face, strong cheekbones and jaw (the refs); the round Maval head read as jolly
-    part('sphere', 'skin', head, loc=(0.0, 0, 0.112), scale=(0.093, 0.076, 0.122))
-    part('sphere', 'skin', head, loc=(0.045, 0, 0.05), scale=(0.052, 0.06, 0.07))         # jaw
-    for yy in (0.05, -0.05):
-        part('sphere', 'skin', head, loc=(0.07, yy, 0.1), scale=(0.026, 0.02, 0.02))       # cheekbones
-    part('sphere', 'skin', head, loc=(0.096, 0, 0.115), scale=(0.014, 0.012, 0.03))        # nose bridge
+if MH:      # Maharaj: a real anatomical head from the CC0 base mesh (maharaj.py, mh_anatomy_head)
+    pass
 else:
     part('sphere', 'skin', head, loc=(0.0, 0, 0.11), scale=(0.095, 0.082, 0.115))
     part('sphere', 'skin', head, loc=(0.045, 0, 0.055), scale=(0.055, 0.068, 0.06))        # jaw
-part('cone', 'skin', head, loc=(0.1, 0, 0.095), r1=0.024, r2=0.006, depth=0.05,
-     rot=(0, math.radians(100), 0))                                                    # nose
-for y in (0.08, -0.08):
-    part('sphere', 'skin', head, loc=(0.0, y, 0.10), scale=(0.016, 0.014, 0.026))      # ears
+if not MH:
+    part('cone', 'skin', head, loc=(0.1, 0, 0.095), r1=0.024, r2=0.006, depth=0.05,
+         rot=(0, math.radians(100), 0))                                                    # nose
+    for y in (0.08, -0.08):
+        part('sphere', 'skin', head, loc=(0.0, y, 0.10), scale=(0.016, 0.014, 0.026))      # ears
 for y in ((0.033, -0.033) if not MH else ()):
     part('sphere', 'hair', head, loc=(0.086, y, 0.118), scale=(0.008, 0.011, 0.008))   # eyes
     part('sphere', 'hair', head, loc=(0.088, y, 0.145), scale=(0.01, 0.027, 0.007))    # brows
@@ -294,7 +297,7 @@ for side, y in (('L', AY), ('R', -AY)):
                           (-0.2, 0.026, 0.024), (-0.235, 0.024, 0.022)])
     wr = joint('wrist_' + side, el, (0, 0, -0.235))
     if MH:
-        mh_hand(wr, side, ring=(side == 'R'))
+        mh_anatomy_hand(wr, side)
     else:
         part('sphere', 'skin', wr, loc=(0.004, 0, -0.045), scale=(0.034, 0.016, 0.052))    # palm+fingers
         part('sphere', 'skin', wr, loc=(0.028, 0.01 * sgn, -0.028), scale=(0.011, 0.011, 0.028),
@@ -331,6 +334,8 @@ if MH:
     mh_sword(pelvis)
     if LOOK == 'darbar':
         mh_shela(chest)
+        mh_shela_arm(arms['L'][1])
+        FLAG = mh_flag(pelvis)
     if LOOK == 'rann':
         mh_armor(chest)
         FLAG = mh_flag(pelvis)
@@ -570,9 +575,10 @@ def add_cloth(ob, pin_above, stiff=6.0, mass=0.15):
 
 def add_colliders():
     for o in meshes:
-        if o.get('g') in ('sword', 'hilt', 'mala', 'sun', 'jewel', 'tassel', 'turra', 'kada', 'pearls', 'plume', 'knot'):
+        if o.get('g') in ('sword', 'hilt', 'mala', 'sun', 'jewel', 'tassel', 'turra', 'kada', 'pearls', 'plume', 'knot',
+                          'hair', 'beard', 'moustache', 'head') or o['mat'] == 'pagdi_red':
             continue
-        if o == SKIRT or o == FLAG or (MH and o == SHELA) or o in SASH_ENDS or o['mat'] in ('pheta', 'hair', 'boss', 'steel', 'pearl',
+        if o == SKIRT or o == FLAG or (MH and o in (SHELA, globals().get('SHELA_ARM'))) or o in SASH_ENDS or o['mat'] in ('pheta', 'hair', 'boss', 'steel', 'pearl',
                                                                      'tilak', 'kavdi', 'shield'):
             continue
         o.modifiers.new('col', 'COLLISION')
@@ -580,7 +586,24 @@ def add_colliders():
         o.collision.damping = 0.8
 
 
-if MODE == 'walk':
+if MODE == 'probe':        # measure the anatomy head's landmarks in head space (for fitting hair, beard, jewels)
+    import numpy as np
+    bpy.context.view_layer.update()
+    inv = head.matrix_world.inverted()
+    for nm, o in _LOADED.items():
+        if o.type != 'MESH' or o.parent != head:
+            continue
+        me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+        P = np.array([tuple(inv @ (o.matrix_world @ v.co)) for v in me.vertices])
+        print('LM %-34s x[%.3f,%.3f] y[%.3f,%.3f] z[%.3f,%.3f]' % (nm.replace('_male_primitive_realistic', ''),
+              P[:, 0].min(), P[:, 0].max(), P[:, 1].min(), P[:, 1].max(), P[:, 2].min(), P[:, 2].max()))
+        if nm.startswith('GEO-head'):
+            for zz in (-0.02, 0.0, 0.03, 0.06, 0.1, 0.14, 0.18, 0.22):
+                sl = P[np.abs(P[:, 2] - zz) < 0.006]
+                if len(sl):
+                    print('   slice z=%.2f  x[%.3f,%.3f] y[%.3f,%.3f]' % (zz, sl[:, 0].min(), sl[:, 0].max(), sl[:, 1].min(), sl[:, 1].max()))
+    print('LM neck joint (head-local)', tuple(round(v, 3) for v in inv @ neck.matrix_world.translation))
+elif MODE == 'walk':
     aim(-68, 5)                  # 3/4 front view from the figure's right, slightly low
     N, CYC = 16, 3
     zs = smooth_bob(N)
@@ -603,43 +626,63 @@ if MODE == 'walk':
 elif MODE == 'hero':
     joints = [o for o in scene.objects if o.type == 'EMPTY']
     scene.render.fps = 12
-    scene.frame_start, scene.frame_end = 1, 40
-    # frame 1: the rest pose the cloth was built around; frames 16-40: the stance (cloth pushed aside, settles)
+    scene.frame_start, scene.frame_end = 1, 70
+    # frame 1: the rest pose the cloth was built around; frames 30-70: the stance (cloth pushed aside, settles)
     for j in joints:
         j.keyframe_insert('rotation_euler', frame=1)
     root.keyframe_insert('location', frame=1)
     set_hero()
-    for F in (16, 40):
+    for F in (30, 70):
         for j in joints:
             j.keyframe_insert('rotation_euler', frame=F)
         root.keyframe_insert('location', frame=F)
-    cl = [add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.1)] + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]
+    cl = [add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.16 if MH else 0.1)] + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]
     if MH and SHELA is not None:
         cl.append(add_cloth(SHELA, 0, stiff=2.5, mass=0.14))
+    if MH and globals().get('SHELA_ARM') is not None:
+        cl.append(add_cloth(SHELA_ARM, 0, stiff=2.0, mass=0.12))
     if FLAG is not None:
         cl.append(add_cloth(FLAG, 0, stiff=2.0, mass=0.06))
-        bpy.ops.object.effector_add(type='WIND', location=(0.8, 0.0, 2.0), rotation=(0, math.radians(-95), math.radians(-12)))
+        bpy.ops.object.effector_add(type='WIND', location=(1.0, -0.2, 2.0), rotation=(0, math.radians(-90), math.radians(-10)))
         w = bpy.context.active_object; w.field.strength = 160.0; w.field.noise = 3.0; w.field.flow = 0.6
     for m in cl:
-        m.point_cache.frame_start, m.point_cache.frame_end = 1, 40
+        m.point_cache.frame_start, m.point_cache.frame_end = 1, 70
     add_colliders()
-    for F in range(1, 41):
+    for F in range(1, 71):
         scene.frame_set(F)
-    if MH and SHELA is not None:
+    if MH:
         from mathutils.bvhtree import BVHTree
         dg = bpy.context.evaluated_depsgraph_get()
-        sb = BVHTree.FromObject(SHELA, dg)
-        hits = {}
-        for o in meshes:
-            if o == SHELA:
-                continue
-            n = len(sb.overlap(BVHTree.FromObject(o, dg)))
-            if n:
-                key = (o.get('g') or o['mat']) + ':' + (o.parent.name if o.parent else '')
-                hits[key] = hits.get(key, 0) + n
-        print('CLIPTEST shela intersections:', sum(hits.values()), sorted(hits.items(), key=lambda kv: -kv[1])[:12])
-    for name, az, el in (('hero', -40, -7), ('front', -10, -2), ('side', -85, 0)):
+        allm = [o for o in scene.objects if o.type == 'MESH']
+        cloth = [o for o in allm if any(m.type == 'CLOTH' for m in o.modifiers)]
+        def world_tree(o):          # BVHTree.FromObject is in OBJECT space: build it from world-space vertices
+            me = o.evaluated_get(dg).to_mesh()
+            mw = o.matrix_world
+            t = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+            o.evaluated_get(dg).to_mesh_clear()
+            return t
+        trees = {o: world_tree(o) for o in allm}
+        for c in cloth:
+            hits = {}
+            for o in allm:
+                if o is c:
+                    continue
+                n = len(trees[c].overlap(trees[o]))
+                if n:
+                    key = (o.get('g') or o['mat']) + ':' + (o.parent.name if o.parent else '')
+                    hits[key] = hits.get(key, 0) + n
+            print('CLIPTEST %-10s %4d %s' % (c.get('g') or c['mat'], sum(hits.values()), sorted(hits.items(), key=lambda kv: -kv[1])[:6]))
+    for name, az, el in (('hero', 28, -6), ('front', -10, -2), ('side', -85, 0), ('tq', -40, -4)):
         aim(az, el, target=(0, 0, 1.0))
+        bpy.context.view_layer.update()
+        render_passes(name)
+elif MODE == 'headcam':
+    set_stand()
+    bpy.context.view_layer.update()
+    hc = head.matrix_world @ Vector((0.02, 0, 0.12))
+    cam.data.ortho_scale = 0.62
+    for name, az in (('hfront', 0), ('htq', -40), ('hside', -88)):
+        aim(az, 2, target=tuple(hc))
         bpy.context.view_layer.update()
         render_passes(name)
 elif MODE == 'turn':

@@ -13,8 +13,11 @@ discussion only) and Dhurandhar's paintings (art_src/refs/set5_maharaj). Visual 
 LOOK: darbar (ivory + saffron, shela) | raja (ivory + red) | rann (war: char-aina, Bhagwa flag).
 """
 import math, bmesh
-FLAG_POLE = (0.02, -0.4, 0.17)        # pole centre, pelvis space (bottom at the ground)
+from mathutils import Vector
+FLAG_POLE = (-0.3, -0.3, 0.17)        # pole centre, pelvis space (bottom at the ground)
 SHELA = None
+SHELA_ARM = None
+ROCK = None
 # A warrior's torso: broad shoulders, a barrel chest, a thick waist (the Maval frame was far too lean)
 MH_TORSO = [(0.42, 0.068, 0.095, 0.01), (0.395, 0.11, 0.205, 0.012), (0.34, 0.135, 0.228, 0.018),
             (0.24, 0.142, 0.21, 0.024), (0.12, 0.125, 0.185, 0.014), (0.0, 0.116, 0.17),
@@ -53,88 +56,71 @@ def ribbon(parent, loc, width, length, mat='sash', nx=4, nz=14):
 
 
 def mh_head(head):
-    # moustache: a thick bar with big upturned curls
-    part('sphere', 'hair', head, loc=(0.096, 0, 0.068), scale=(0.02, 0.048, 0.013))
-    for y in (1, -1):
-        c = part('sphere', 'hair', head, loc=(0.091, 0.05 * y, 0.068), scale=(0.012, 0.022, 0.01),
-                 rot=(math.radians(-12 * y), 0, 0)); c['g'] = 'head'                  # flat, full moustache
-        tip = part('cone', 'hair', head, loc=(0.086, 0.071 * y, 0.083), r1=0.006, r2=0.0, depth=0.026,
-                   rot=(math.radians(-14 * y), 0, 0)); tip['g'] = 'head'                # only the tips curl up
-        part('sphere', 'hair', head, loc=(0.012, 0.08 * y, 0.07), scale=(0.022, 0.009, 0.05))   # sideburn
-    # a bigger head (a king crowned by the jire-top, not a man under a big hat)
-    head.scale = (1.15, 1.15, 1.15)
-    # face anchors: the eyes, brows and chandrakor are hand-designed pixel stamps placed here (shade.py)
+    """Everything on Maharaj's head, fitted to the measured landmarks of the real anatomical head
+    (head space, before the 1.12 head scale): chin z -0.017, crown z 0.214, nose tip x 0.136 (bottom z 0.055),
+    eyes centred z 0.10 / y +-0.03, ear lobes y +-0.085 z 0.055, face front at the brow x ~0.114.
+    Target design: the user's portrait (art_src/refs/inspo_film/maharaj_target_portrait_34.png)."""
+    head.scale = (1.12, 1.12, 1.12)          # a bigger head: a king crowned by the jire-top, not a man under a hat
+    A = mh_anatomy_head(head)
+    # face anchors measured from the real eyes: the pixel stamps go exactly there
     global ANCHORS
     ANCHORS = []
-    for name, loc in (('eyeL', (0.09, 0.031, 0.122)), ('eyeR', (0.09, -0.031, 0.122)),
-                      ('browL', (0.095, 0.036, 0.134)), ('browR', (0.095, -0.036, 0.134)),
-                      ('tilak', (0.099, 0.0, 0.152)), ('lip', (0.104, 0.0, 0.056))):
-        a = joint(name, head, loc); ANCHORS.append(a)
-    # a full, broad beard down to the upper chest
-    # the beard follows the jaw and chin; the cheeks above it stay visible
-    part('sphere', 'hair', head, loc=(0.045, 0, 0.02), scale=(0.052, 0.064, 0.046))
-    part('sphere', 'hair', head, loc=(0.07, 0, -0.03), scale=(0.036, 0.048, 0.048))
-    # hair over the temples and sides, up under the jire-top (the sides read bald without it)
-    part('sphere', 'hair', head, loc=(-0.018, 0, 0.13), scale=(0.088, 0.083, 0.1))
+    bpy.context.view_layer.update()
+    inv = head.matrix_world.inverted()
+    eL = inv @ A['GEO-eye' + _SUF + '.L'].matrix_world.translation
+    eR = inv @ A['GEO-eye' + _SUF + '.R'].matrix_world.translation
+    mid = (eL + eR) / 2
+    for name, loc in (('eyeL', eL + Vector((0.012, 0, 0))), ('eyeR', eR + Vector((0.012, 0, 0))),
+                      ('browL', eL + Vector((0.016, 0.002, 0.026))), ('browR', eR + Vector((0.016, -0.002, 0.026))),
+                      ('tilak', mid + Vector((0.026, 0, 0.044))), ('lip', mid + Vector((0.034, 0, -0.07)))):
+        a = joint(name, head, tuple(loc)); ANCHORS.append(a)
+
+    def hair(loc, sc, rot=(0, 0, 0)):
+        o = part('sphere', 'hair', head, loc=loc, scale=sc, rot=rot); o['g'] = 'hair'; return o
+
+    # --- hair: a cap over the back and sides (never bald at the temples), sideburns, curls to the shoulders
+    hair((-0.012, 0, 0.125), (0.09, 0.086, 0.1))
     for y in (1, -1):
-        part('sphere', 'hair', head, loc=(0.035, 0.066 * y, 0.15), scale=(0.035, 0.016, 0.03))   # temples
-    # hair: thick at the back, curling down to the shoulders
-    part('sphere', 'hair', head, loc=(-0.035, 0, 0.12), scale=(0.08, 0.086, 0.09))
+        hair((0.026, 0.078 * y, 0.065), (0.014, 0.008, 0.04))                        # sideburn, close to the ear
+        hair((-0.035, 0.08 * y, 0.03), (0.034, 0.024, 0.07))                         # curls behind the ear
+        hair((-0.06, 0.055 * y, -0.03), (0.045, 0.04, 0.08))                         # falling to the shoulders
+    hair((-0.075, 0, -0.035), (0.045, 0.065, 0.085))
+    # --- beard: full, dark, trimmed to the jaw and chin; the cheeks above the beard line stay bare
+    b1 = part('sphere', 'hair', head, loc=(0.056, 0, 0.01), scale=(0.058, 0.066, 0.04)); b1['g'] = 'beard'
+    b2 = part('sphere', 'hair', head, loc=(0.09, 0, -0.022), scale=(0.026, 0.04, 0.028)); b2['g'] = 'beard'
+    # --- moustache: under the nose, dipping to the mouth corners, the tips curling up and out
+    m0 = part('sphere', 'hair', head, loc=(0.128, 0, 0.046), scale=(0.011, 0.026, 0.008)); m0['g'] = 'moustache'
     for y in (1, -1):
-        part('sphere', 'hair', head, loc=(-0.055, 0.06 * y, 0.02), scale=(0.05, 0.04, 0.085))
-    part('sphere', 'hair', head, loc=(-0.075, 0, 0.0), scale=(0.045, 0.07, 0.09))
-    for y in (1, -1):                                   # locks falling behind the ears to the shoulders
-        part('sphere', 'hair', head, loc=(-0.035, 0.078 * y, 0.04), scale=(0.035, 0.03, 0.075))
-        part('sphere', 'hair', head, loc=(-0.06, 0.07 * y, -0.05), scale=(0.04, 0.04, 0.07))
-    part('sphere', 'hair', head, loc=(-0.08, 0, -0.06), scale=(0.045, 0.075, 0.075))
-    # gold hoop earrings with a pearl drop (bhikbali)
+        m = part('sphere', 'hair', head, loc=(0.12, 0.034 * y, 0.04), scale=(0.01, 0.022, 0.0075),
+                 rot=(math.radians(-14 * y), 0, 0)); m['g'] = 'moustache'
+        t = part('cone', 'hair', head, loc=(0.108, 0.058 * y, 0.05), r1=0.0055, r2=0.0, depth=0.024,
+                 rot=(math.radians(-38 * y), 0, 0)); t['g'] = 'moustache'
+    # --- gold hoop earrings from the real lobes, with a pearl drop
     for y in (1, -1):
-        h = part('torus', 'boss', head, loc=(0.0, 0.09 * y, 0.045), R=0.022, r=0.0045,
+        h = part('torus', 'boss', head, loc=(0.012, 0.092 * y, 0.034), R=0.017, r=0.0038,
                  rot=(math.radians(90), 0, 0)); h['g'] = 'jewel'
-        p = part('sphere', 'pearl', head, loc=(0.0, 0.092 * y, 0.02), scale=(0.011, 0.011, 0.013)); p['g'] = 'jewel'
-    # chandrakor: a bold red crescent on the forehead
-    for k in range(7):                                    # a slim crescent: an arc of tiny beads, tips up
-        a = math.radians(-60 + 20 * k)
-        t = part('sphere', 'tilak', head, loc=(0.097, 0.012 * math.sin(a), 0.147 + 0.006 * (1 - math.cos(a)) * 2.2),
-                 scale=(0.003, 0.0034, 0.0034)); t['g'] = 'head'
-    # THE JIRE-TOP (user refs 10-12): a tall cone of spiral wraps leaning BACK, each wrap smaller than the
-    # one below, gold zari bands running diagonally across them; a gathered fabric knot sticking out at
-    # the back of the top; a jewelled sarpech with a plume at the front; pearl strings swagged across.
-    jt = joint('jiretop', head, (-0.006, 0, 0.172))
-    jt.rotation_euler = (0, math.radians(-14), 0)                      # the whole cone leans back
-    jt.scale = (0.84, 0.84, 0.84)                                      # hugs the head (it dwarfed it)
-    part('cone', 'pheta', jt, loc=(0.0, 0, 0.12), r1=0.118, r2=0.035, depth=0.24)   # core (no gaps)
-    for i in range(8):                                                  # spiral wraps, stacked and narrowing
-        z = 0.012 + i * 0.03
-        R = 0.122 - i * 0.0115
-        w = part('torus', 'pheta', jt, loc=(-0.004 * i, 0, z), R=R, r=0.026 - 0.0012 * i,
-                 rot=(math.radians(6 if i % 2 else -6), math.radians(10 if i % 2 else -4), 0))
+        p = part('sphere', 'pearl', head, loc=(0.012, 0.094 * y, 0.016), scale=(0.009, 0.009, 0.01)); p['g'] = 'jewel'
+
+    # --- THE JIRE-TOP, from the portrait: compact and rounded, wrapped in alternating red and orange bands
+    # with gold zari stripes; a gold fan on the top; a gold tassel with a pearl strand on the left side.
+    jt = joint('jiretop', head, (-0.004, 0, 0.0))
+    jt.rotation_euler = (0, math.radians(-8), 0)
+    part('sphere', 'pheta', jt, loc=(-0.008, 0, 0.205), scale=(0.112, 0.098, 0.088))       # the crown under the wraps
+    for i, (z, R, ty, tx) in enumerate([(0.152, 0.104, -8, 4), (0.178, 0.108, 10, -5), (0.204, 0.104, -9, 5),
+                                        (0.228, 0.094, 8, -4), (0.25, 0.078, -6, 3)]):
+        w = part('torus', 'pagdi_red' if i % 2 == 0 else 'pheta', jt, loc=(-0.004 * i, 0, z), R=R, r=0.021,
+                 rot=(math.radians(tx), math.radians(ty), 0), scale=(1.0, 0.92, 1.0))
         w['soft'] = 1
-    # the gathered knot at the back of the top: a short neck and a fan of fabric pointing back
-    kn = part('sphere', 'pheta', jt, loc=(-0.03, 0, 0.265), scale=(0.03, 0.03, 0.028)); kn['g'] = 'knot'
-    fan = part('cone', 'pheta', jt, loc=(-0.085, 0, 0.285), r1=0.052, r2=0.01, depth=0.09,
-               rot=(0, math.radians(-100), 0), scale=(1, 0.75, 1)); fan['g'] = 'knot'
-    # a gold tassel hanging from the knot (ref 12)
-    ta = part('cyl', 'boss', jt, loc=(-0.1, 0.0, 0.2), r=0.008, depth=0.11); ta['g'] = 'tassel'
-    tb = part('cone', 'boss', jt, loc=(-0.1, 0.0, 0.135), r1=0.02, r2=0.008, depth=0.04); tb['g'] = 'tassel'
-    # sarpech: a gold leaf-shaped ornament with a ruby, low on the front of the cone
-    sp = part('sphere', 'boss', jt, loc=(0.125, 0, 0.075), scale=(0.012, 0.034, 0.046)); sp['g'] = 'jewel'
-    rb = part('sphere', 'tilak', jt, loc=(0.134, 0, 0.072), scale=(0.008, 0.016, 0.018)); rb['g'] = 'jewel'
-    # a plume of white feathers rising from the sarpech, fanning back
-    for k in range(5):
-        f = part('cone', 'pearl', jt, loc=(0.11 - 0.008 * k, (k - 2) * 0.012, 0.15),
-                 r1=0.005, r2=0.0015, depth=0.11,
-                 rot=(math.radians((k - 2) * 9), math.radians(-18 - 6 * k), 0)); f['g'] = 'plume'
-    # pearl strings swagged across the front, from the sarpech round to the sides
-    for strand, sag in ((0, 0.035), (1, 0.06)):
-        for side in (1, -1):
-            for k in range(14):
-                t = k / 13
-                ang = side * t * math.radians(80)
-                rr = 0.128 - 0.004 * strand
-                pz = 0.085 - sag * math.sin(math.pi * t) * 0.9 - 0.012 * strand
-                pe = part('sphere', 'pearl', jt, loc=(rr * math.cos(ang) + 0.004, rr * math.sin(ang), pz),
-                          scale=(0.0062, 0.0062, 0.0062)); pe['g'] = 'pearls'
+    part('sphere', 'pagdi_red', jt, loc=(-0.02, 0, 0.268), scale=(0.07, 0.062, 0.03))      # the top
+    for k in range(5):                                                            # a splayed gold fan (turra)
+        f = part('cone', 'boss', jt, loc=(0.025, 0.02 + 0.006 * (k - 2), 0.292), r1=0.004, r2=0.011, depth=0.045,
+                 rot=(math.radians(-22 * (k - 2)), math.radians(15), 0)); f['g'] = 'jewel'
+    kn = part('sphere', 'boss', jt, loc=(0.025, 0.02, 0.272), scale=(0.014, 0.014, 0.012)); kn['g'] = 'jewel'
+    cord = part('cyl', 'boss', jt, loc=(-0.005, 0.104, 0.2), r=0.0055, depth=0.1); cord['g'] = 'tassel'
+    tb = part('cone', 'boss', jt, loc=(-0.005, 0.106, 0.14), r1=0.016, r2=0.006, depth=0.03); tb['g'] = 'tassel'
+    for k in range(8):
+        pe = part('sphere', 'pearl', jt, loc=(0.012, 0.106, 0.235 - 0.013 * k), scale=(0.0055, 0.0055, 0.0055))
+        pe['g'] = 'tassel'
 
 
 def mala(chest, z_bottom, width, bead_r, mat, n, sun=False, front_x=0.222):
@@ -143,7 +129,7 @@ def mala(chest, z_bottom, width, bead_r, mat, n, sun=False, front_x=0.222):
         t = k / n
         y = 0.09 * width * math.cos(math.pi * t)
         s = math.sin(math.pi * t)
-        z = 0.48 - (0.48 - z_bottom) * s
+        z = 0.405 - (0.405 - z_bottom) * s
         x = 0.07 + (front_x - 0.07) * (s ** 0.45)
         b = part('sphere', mat, chest, loc=(x, y, z), scale=(bead_r, bead_r, bead_r * (1.5 if mat == 'kavdi' else 1)))
         b['g'] = 'mala'
@@ -159,11 +145,10 @@ def mala(chest, z_bottom, width, bead_r, mat, n, sun=False, front_x=0.222):
 
 
 def mh_jewels(chest):
-    mala(chest, 0.31, 0.9, 0.0115, 'pearl', 22)
-    mala(chest, 0.25, 1.0, 0.0085, 'boss', 30)
-    mala(chest, 0.18, 1.1, 0.0105, 'kavdi', 24)
-    mala(chest, 0.11, 1.2, 0.0115, 'pearl', 30)
-    mala(chest, 0.05, 1.3, 0.0085, 'boss', 36, sun=True)
+    mala(chest, 0.3, 0.85, 0.0105, 'pearl', 22)
+    mala(chest, 0.24, 0.92, 0.008, 'boss', 30)
+    mala(chest, 0.17, 1.0, 0.0095, 'pearl', 26)
+    mala(chest, 0.1, 1.05, 0.008, 'boss', 34, sun=True)
 
 
 def mh_forearm(el):
@@ -230,7 +215,7 @@ def mh_shela(chest):
     bm.to_mesh(me); bm.free(); me.shade_smooth()
     ob = bpy.data.objects.new('shela', me); scene.collection.objects.link(ob)
     ob.parent = chest
-    me.materials.append(ID_MATS['shela']); ob['mat'] = 'shela'; ob['g'] = 'shela'
+    me.materials.append(ID_MATS['shela']); ob['mat'] = 'shela'; ob['g'] = 'shela'; ob['border'] = 1
     vg = ob.vertex_groups.new(name='pin')
     vg.add([v.index for v in me.vertices if v.co.z > 0.43], 1.0, 'REPLACE')   # held on the shoulder top
     SHELA = ob
@@ -299,27 +284,41 @@ def ik_arm(side, target, pole, a=0.28, b=0.28):
 
 
 def set_hero():
-    """Standing tall: chest open, chin up, left hand on the hilt, right fist on the hip (akimbo),
-    or (rann) the right hand gripping the flagpole."""
-    for s in ('L', 'R'):
-        legs[s][1].rotation_euler = (0, deg(5), 0)
-    legs['L'][0].rotation_euler = (deg(-5), deg(-8), 0)            # weight on the back leg, front leg out
-    legs['R'][0].rotation_euler = (deg(4), deg(10), 0)
-    legs['L'][2].rotation_euler = (0, deg(3), 0)
-    legs['R'][2].rotation_euler = (0, deg(-10), 0)
-    chest.rotation_euler = (0, deg(-6), deg(-6))
-    head.rotation_euler = (0, deg(-6), deg(10))                     # chin up, looking out
+    """The portrait's stance: weight on the left leg, the right foot up on a stone, the right hand resting on
+    the raised knee, the left hand on the sword hilt, chest open, head turned to the horizon on his left."""
+    global ROCK
+    from mathutils import Vector, Matrix
+    legs['L'][0].rotation_euler = (deg(-3), deg(2), 0)                # standing leg, straight, a little out
+    legs['L'][1].rotation_euler = (0, deg(3), 0)
+    chest.rotation_euler = (0, deg(4), deg(-8))                         # leaning a touch over the raised knee
+    head.rotation_euler = (0, deg(-5), deg(22))                         # chin up, looking to his left, far away
     plant()
-    from mathutils import Vector
+    bpy.context.view_layer.update()
+    ground = 0.0
+    R = root.matrix_world.translation
+    # the right foot up on a stone ~40 cm high, a stride forward and a little out
+    ank = Vector((R.x + 0.34, R.y - 0.15, ground + 0.40 + 0.06))
+    ik_leg('R', ank, Vector((R.x + 1.2, R.y - 0.3, R.z + 0.6)))
+    an = legs['R'][2]
+    an.rotation_euler = (an.parent.matrix_world.to_quaternion().inverted() @ Matrix.Identity(3).to_quaternion()).to_euler('XYZ')
+    plant()
     bpy.context.view_layer.update()
     P = pelvis.matrix_world
-    # left hand on the sword hilt, elbow out and slightly back
     hilt = HILT.matrix_world.translation
     ik_arm('L', hilt + Vector((0.0, 0.0, 0.03)), P @ Vector((-0.25, 0.55, 0.25)))
-    if LOOK == 'rann':                                   # right hand grips the flagpole at chest height
-        ik_arm('R', P @ Vector((FLAG_POLE[0] - 0.02, FLAG_POLE[1] + 0.02, 0.36)), P @ Vector((-0.1, -0.7, -0.1)))
-    else:                                                # right fist on the hip, elbow flared out-back
-        ik_arm('R', P @ Vector((0.0, -0.185, 0.04)), P @ Vector((-0.3, -0.7, 0.3)))
+    knee = legs['R'][1].matrix_world.translation
+    ik_arm('R', knee + Vector((0.03, -0.01, 0.07)), P @ Vector((-0.1, -0.7, 0.2)))
+    # the stone under the right foot
+    bpy.context.view_layer.update()
+    foot = legs['R'][2].matrix_world.translation
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    ROCK = bpy.context.active_object
+    top = foot.z - 0.06
+    ROCK.scale = (0.5, 0.42, top); ROCK.location = (foot.x + 0.05, foot.y, top / 2)
+    ROCK.modifiers.new('bev', 'BEVEL').width = 0.04
+    ROCK.data.materials.append(ID_MATS['stone']); ROCK['mat'] = 'stone'; ROCK['g'] = 'rock'
+    ROCK.rotation_euler = (0, 0, deg(8))
+    ROCK['grp'] = 60
 
 
 def mh_hand(wr, side, ring=False):
@@ -340,3 +339,113 @@ def mh_hand(wr, side, ring=False):
                       rot=(0, math.radians(70), 0)); rg['g'] = 'ring'
     th = part('cyl', 'skin', wr, loc=(0.03, -0.024 * sgn, -0.06), r=0.0095, depth=0.04,
               rot=(math.radians(-50 * sgn), math.radians(35), 0)); th['soft'] = 1     # thumb across the fingers
+
+
+# ---------------------------------------------------------------- real anatomy (CC0 base mesh)
+# Blender Studio Human Base Meshes (CC0): the segmented "male_primitive_realistic" figure. Its head (with
+# eyes, eyelids, ears, nose) and hands (palm, four fingers, thumb) replace the sphere-built ones.
+# The base figure faces -Y; ours faces +X, so every piece is rotated +90 deg about Z when it is placed.
+HBM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'refs', 'basemesh_dl', 'x',
+                   'human-base-meshes-bundle-v1.4.1', 'human_base_meshes_bundle.blend')
+_SUF = '_male_primitive_realistic'
+_LOADED = {}
+
+
+def _load(names):
+    want = [n for n in names if n not in _LOADED]
+    if want:
+        with bpy.data.libraries.load(HBM, link=False) as (src, dst):
+            dst.objects = [n for n in src.objects if n in want]
+        for o in dst.objects:
+            if o is None:
+                continue
+            scene.collection.objects.link(o)
+            _LOADED[o.name] = o
+        bpy.context.view_layer.update()            # world matrices of freshly appended objects
+    return [_LOADED[n] for n in names]
+
+
+def _place(objs, joint_, anchor, local):
+    """Re-parent base-mesh pieces to one of our joints. `anchor` (base world) maps to `local` (joint space)."""
+    from mathutils import Matrix, Vector
+    bpy.context.view_layer.update()
+    Rz = Matrix.Rotation(math.radians(90), 4, 'Z')
+    base = {o: o.matrix_world.copy() for o in objs}
+    for o in objs:
+        o.parent = None
+    for o in objs:
+        o.parent = joint_
+        o.matrix_parent_inverse.identity()
+        o.matrix_world = joint_.matrix_world @ local @ Rz @ Matrix.Translation(-Vector(anchor)) @ base[o]
+        for m in [m for m in o.modifiers if m.type == 'MULTIRES']:
+            o.modifiers.remove(m)
+
+
+def _skin(o, mat, g):
+    o.data = o.data.copy()
+    o.data.materials.clear(); o.data.materials.append(ID_MATS[mat])
+    o['mat'] = mat; o['g'] = g
+
+
+def mh_anatomy_head(head):
+    from mathutils import Matrix
+    names = ['GEO-head' + _SUF, 'GEO-nose' + _SUF, 'GEO-nose_bridge' + _SUF] + \
+            [p + _SUF + '.' + s for p in ('GEO-eye', 'GEO-eyelid_upper', 'GEO-eyelid_lower', 'GEO-ear') for s in 'LR']
+    objs = _load(names)
+    hd = _LOADED['GEO-head' + _SUF]
+    anchor = hd.matrix_world.translation.copy()
+    _place(objs, head, anchor, Matrix.Translation((0.012, 0, 0.03)))
+    for o in objs:
+        _skin(o, 'pearl' if o.name.startswith('GEO-eye' + _SUF) else 'skin', 'head')
+    return {o.name: o for o in objs}
+
+
+def mh_anatomy_hand(wr, side):
+    from mathutils import Matrix, Vector
+    S = side
+    names = ['GEO-hand' + _SUF + '.' + S] + ['GEO-finger_%s%s.%s' % (f, _SUF, S) for f in ('index', 'middle', 'ring', 'pinky')] + \
+            ['GEO-thumb' + _SUF + '.' + S]
+    objs = _load(names)
+    hand = objs[0]
+    lower = bpy.data.objects.get('GEO-arm_lower' + _SUF + '.' + S)
+    hand_o = hand.matrix_world.translation.copy()
+    # the base arm hangs in an A-pose: rotate the hand so the base forearm axis becomes our -Z
+    if lower is None:
+        with bpy.data.libraries.load(HBM, link=False) as (src, dst):
+            dst.objects = ['GEO-arm_lower' + _SUF + '.' + S]
+        lower = dst.objects[0]
+        scene.collection.objects.link(lower); bpy.context.view_layer.update()
+        lower_tmp = lower
+    fdir = (hand_o - lower.matrix_world.translation).normalized()
+    Rz = Matrix.Rotation(math.radians(90), 4, 'Z')
+    fdir_ours = (Rz.to_3x3() @ fdir).normalized()
+    align = fdir_ours.rotation_difference(Vector((0, 0, -1))).to_matrix().to_4x4()
+    _place(objs, wr, hand_o, align)
+    if 'lower_tmp' in locals():
+        bpy.data.objects.remove(lower_tmp)
+    for o in objs:
+        _skin(o, 'skin', 'hand' + S)
+        if 'finger' in o.name or 'thumb' in o.name:
+            o['soft'] = 1
+    return objs
+
+
+def mh_shela_arm(el):
+    """The shela's fall down the left arm (portrait): brocade hanging from the forearm, simulated as cloth."""
+    global SHELA_ARM
+    r = ribbon(el, (0.0, 0.0, -0.06), 0.15, 0.5, mat='shela', nx=6, nz=16)
+    r['g'] = 'shela_arm'; r['border'] = 1
+    SHELA_ARM = r
+    return r
+
+
+def ik_leg(side, target, pole):
+    """Two-bone IK for a leg: thigh 0.44, shin 0.42 (to the ankle)."""
+    sh, el, _ = arms[side]
+    hp, kn, an = legs[side]
+    saved = arms[side]
+    arms[side] = (hp, kn, an)
+    try:
+        ik_arm(side, target, pole, a=0.44, b=0.42)
+    finally:
+        arms[side] = saved

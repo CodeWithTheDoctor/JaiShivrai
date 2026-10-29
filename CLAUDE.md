@@ -101,3 +101,33 @@ Notes for planning it:
 4. **Animatic:** every shot as a rough blockout with timing, in a sequencer scene. Lock pacing.
 5. Polish shot by shot (Peace first, reusing the valley; then Terror).
 6. Narration (user, ElevenLabs website, or the ElevenLabs MCP after a Claude Code restart).
+
+
+## HANDOFF (end of session 2) — resume here
+
+**Where we are:** Maharaj **v6 is in progress and has NOT been reviewed or shown to the user.**
+Read `docs/CHARACTER_STYLE.md` (the sections from "Maharaj v6 direction" onwards) first.
+- Target design: the user's portrait `art_src/refs/inspo_film/maharaj_target_portrait_34.png` (tracing allowed).
+- v6 code (art_src/characters3d/): real anatomical head and hands from the CC0 base mesh (`mh_anatomy_head`,
+  `mh_anatomy_hand` in maharaj.py; the bundle lives in git-ignored `art_src/refs/basemesh_dl/`, re-fetch from
+  the mirror URL in CHARACTER_STYLE.md if missing); head dressing refitted to measured landmarks
+  (`probe` mode prints them); the portrait jire-top (red/orange striped wraps, gold fan, tassel with pearls);
+  the shela with green brocade borders over the left shoulder plus a drape down the left arm (`mh_shela_arm`);
+  gold hem/cuff/wrap trims (`buttis_gold`); the portrait pose (`set_hero`: right foot on a basalt stone via
+  `ik_leg`, right hand on the knee, left hand on the hilt, head turned left); the Bhagwa planted behind him.
+- Useful modes: `headcam` (head close-up, 3 views), `hero` (pose + cloth settle 70 frames; views hero/front/side/tq;
+  prints `CLIPTEST` per cloth object), `probe`.
+  Run: `Blender -b --factory-startup -P art_src/characters3d/build_maval.py -- <out> hero maharaj darbar`,
+  then shade with `shade(prefix, MH_LOOKS['darbar'], key=(0.55,0.5,0.67))`.
+
+**Open problems found in my last review (fix before showing anything):**
+1. The jama skirt bunched up around the hips when the right knee was raised. I slowed the move into the stance
+   (frames 1→30, settle to 70) and made the skirt heavier; the result is not checked yet.
+2. The flag swept across his face: the pole has moved behind his right shoulder and the wind now blows backward (−X); not checked.
+3. **The clipping test was wrong until the last change:** `BVHTree.FromObject` works in object space, so earlier
+   "0 intersections" claims (v5) were invalid. It now builds trees from world-space vertices; re-run it and
+   read the numbers (some overlaps are legitimate: the patka over the skirt top, ends tucked into the patka).
+4. Face at game scale: judge it at hero size (not headcam). The eyeballs are white base-mesh eyes plus pixel
+   stamps; consider skin-coloured eyeballs with stamp-only eyes if they stare.
+5. Then the full review per the memory rule: every view, every region, before/after crops, all cloth clip
+   counts, and only then show the user (front, side, head close-up, plus the portrait pose).

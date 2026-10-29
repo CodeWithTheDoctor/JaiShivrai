@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 
 MATS = ['skin', 'hair', 'pheta', 'angarkha', 'sash', 'dhoti', 'shield', 'steel', 'boss',
-        'jama', 'pearl', 'churi', 'tilak', 'shela', 'armor', 'flag', 'kavdi']
+        'jama', 'pearl', 'churi', 'tilak', 'shela', 'armor', 'flag', 'kavdi', 'pagdi_red', 'stone']
 
 
 def ramp(*hexes):
@@ -85,7 +85,9 @@ def shade(prefix, pal=None, key=(0.55, 0.6, 0.58), rim=None, lit=None, tones=(0.
         z = alpha & (patt > 0.75)
         out[z, :3] = pal['zari'][np.clip(tone[z] + 1, 0, 4)]
         tr = alpha & (patt > 0.25) & (patt <= 0.75)
-        out[tr, :3] = pal['trim'][tone[tr]]
+        for i, m in enumerate(MATS):                  # trim colour per material (the shela's border is green)
+            sel = tr & (mid == i)
+            out[sel, :3] = pal.get('trim_' + m, pal['trim'])[tone[sel]]
     out[alpha, 3] = 255
 
     # outlines: the silhouette, and only big depth steps (a limb crossing in front of the body)
@@ -235,6 +237,8 @@ _EXTRA = {
     'flag': ramp('5a1e04', 'a8400a', 'e8701a', 'ff9a34', 'ffc46a'),      # bhagwa
     'pearl': ramp('6e685c', 'aaa292', 'e6dece', 'f8f4ea', 'ffffff'),
     'boss': ramp('4a2c06', '8a5c12', 'c8922a', 'f0c454', 'fff2b4'),      # bright gold
+    'pagdi_red': ramp('3a0808', '781210', 'b02418', 'd83c24', 'f0603a'),  # red pagdi wraps
+    'stone': ramp('24222a', '3a3740', '524e58', '6c6670', '8a8490'),      # Sahyadri basalt
 }
 _SAFF_PAGDI = ramp('5a1c04', 'a83c0a', 'e86818', 'fc8e2c', 'ffb864')
 _RED_PAGDI = ramp('3a0606', '780e0e', 'b01c18', 'd8342a', 'f05a40')
@@ -256,5 +260,6 @@ MH_LOOKS = {
     'raja': _look(pheta=_RED_PAGDI, jama=_IVORY, sash=_RED_PATKA, churi=_IVORY, trim=_RED_PATKA),
     'rann': _look(pheta=_SAFF_PAGDI, jama=_SAFF_PATKA, sash=_RED_PATKA, churi=_IVORY, trim=_RED_PATKA),
 }
+_GREEN = relight({'g': ramp('0c2414', '164a24', '23743a', '3c9c52', '68c47a')}, (0.84, 0.88, 1.1), (1.04, 1.0, 0.95))['g']
 for _k in MH_LOOKS:
-    MH_LOOKS[_k]['trim'] = MH_LOOKS[_k]['trim']
+    MH_LOOKS[_k]['trim_shela'] = _GREEN                 # the shela's brocade border (the portrait)
