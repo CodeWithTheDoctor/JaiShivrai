@@ -77,9 +77,10 @@ Notes for planning it:
 
 ## Next steps (agreed direction)
 
-1. Turn `docs/prologue_sequence.png` into `docs/PROLOGUE_SHOTLIST.md`: per shot the
-   camera, light, duration, characters needed, reuse vs new art, and a difficulty estimate.
-   Get the user's sign-off.
+1. ~~Turn `docs/prologue_sequence.png` into `docs/PROLOGUE_SHOTLIST.md`~~ **Drafted (session 2)**,
+   with a shot tracker at the top (update it as shots move through the stages). Waiting for
+   the user's answers on decisions D1–D7 at the end of that file.
+   The repo is under git since session 2 (branch `main`, no remote yet).
 2. **Character style agreement** (Maharaj + the scout restyle + one villager): research,
    style options, the user picks. This decides the cost of every people shot.
 3. Refactor the reusable generators out of `make_valley.py` into `art_src/pixel_toolkit.py`.
