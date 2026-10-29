@@ -3,7 +3,7 @@ and render three raw passes per frame (material ID, camera-space normal, depth) 
 no anti-aliasing. shade.py turns the passes into pixel art.
 
 Run:  Blender -b --factory-startup -P build_maval.py -- <out_dir> <mode>
-mode: walk  (12-frame walk cycle, 3/4 view)  |  turn  (8-angle turnaround, standing)
+mode: walk  (16-frame walk cycle with cloth simulation, 3/4 view)  |  turn  (8-angle turnaround, standing)
 """
 import bpy, math, sys, os
 from mathutils import Vector
@@ -31,7 +31,37 @@ def emission_mat(name, color):
     return m
 
 
-ID_MATS = {k: emission_mat('id_' + k, (v, 0, 0)) for k, v in ID.items()}
+def pass_mat(name, idv):
+    """One material that renders every pass, switched by the scene property 'pass_mode'.
+    Swapping materials instead would reset the cloth simulation."""
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear(); N = nt.nodes.new; L = nt.links.new
+    e_id = N('ShaderNodeEmission'); e_id.inputs[0].default_value = (idv, 0, 0, 1)
+    g = N('ShaderNodeNewGeometry')
+    vt = N('ShaderNodeVectorTransform'); vt.vector_type = 'NORMAL'
+    vt.convert_from = 'WORLD'; vt.convert_to = 'CAMERA'
+    ma = N('ShaderNodeVectorMath'); ma.operation = 'MULTIPLY_ADD'
+    ma.inputs[1].default_value = (0.5, 0.5, 0.5); ma.inputs[2].default_value = (0.5, 0.5, 0.5)
+    e_n = N('ShaderNodeEmission')
+    L(g.outputs['Normal'], vt.inputs[0]); L(vt.outputs[0], ma.inputs[0]); L(ma.outputs[0], e_n.inputs[0])
+    cd = N('ShaderNodeCameraData'); mr = N('ShaderNodeMapRange')
+    mr.inputs['From Min'].default_value = 2.0; mr.inputs['From Max'].default_value = 6.0
+    e_d = N('ShaderNodeEmission')
+    L(cd.outputs['View Distance'], mr.inputs['Value']); L(mr.outputs['Result'], e_d.inputs[0])
+    dif = N('ShaderNodeBsdfDiffuse'); dif.inputs[0].default_value = (1, 1, 1, 1)
+    at = N('ShaderNodeAttribute'); at.attribute_type = 'VIEW_LAYER'; at.attribute_name = 'pass_mode'
+    cur = e_id.outputs[0]
+    for thr, sh in ((0.5, e_n), (1.5, e_d), (2.5, dif)):
+        gt = N('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = thr
+        L(at.outputs['Fac'], gt.inputs[0])
+        mx = N('ShaderNodeMixShader'); L(gt.outputs[0], mx.inputs[0])
+        L(cur, mx.inputs[1]); L(sh.outputs[0], mx.inputs[2]); cur = mx.outputs[0]
+    o = N('ShaderNodeOutputMaterial'); L(cur, o.inputs[0])
+    return m
+
+
+ID_MATS = {k: pass_mat('id_' + k, v) for k, v in ID.items()}
+scene['pass_mode'] = 0
 
 # normal pass material: camera-space normal * 0.5 + 0.5
 NM = bpy.data.materials.new('normal'); NM.use_nodes = True
@@ -90,7 +120,7 @@ def part(kind, mat, parent, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), **kw)
     return ob
 
 
-def tube(mat, parent, rings, seg=28, pleats=0, amp=0.0, loc=(0, 0, 0)):
+def tube(mat, parent, rings, seg=28, pleats=0, amp=0.0, loc=(0, 0, 0), cap=True):
     """A lofted body/cloth shape. rings: (z, rx front-back, ry side[, cx forward shift]).
     pleats/amp add fold ridges that grow toward the last ring (the hem)."""
     import bmesh
@@ -107,7 +137,8 @@ def tube(mat, parent, rings, seg=28, pleats=0, amp=0.0, loc=(0, 0, 0)):
     for r0, r1 in zip(vr, vr[1:]):
         for k in range(seg):
             bm.faces.new((r0[k], r0[(k + 1) % seg], r1[(k + 1) % seg], r1[k]))
-    bm.faces.new(vr[0]); bm.faces.new(list(reversed(vr[-1])))
+    if cap:
+        bm.faces.new(vr[0]); bm.faces.new(list(reversed(vr[-1])))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(me); bm.free()
     me.shade_smooth()
@@ -134,11 +165,14 @@ head = joint('head', neck, (0.0, 0, 0.08))
 tube('angarkha', chest, [(0.42, 0.05, 0.075, 0.01), (0.395, 0.085, 0.16, 0.01), (0.34, 0.105, 0.185, 0.012),
                          (0.24, 0.112, 0.168, 0.015), (0.12, 0.097, 0.146, 0.008), (0.0, 0.09, 0.136),
                          (-0.12, 0.09, 0.136)])
-tube('angarkha', pelvis, [(0.11, 0.092, 0.138), (-0.04, 0.112, 0.158), (-0.13, 0.152, 0.182),
-                          (-0.25, 0.195, 0.212)], pleats=9, amp=0.05)
+SKIRT = tube('angarkha', pelvis, [(0.11, 0.092, 0.138), (0.05, 0.098, 0.146), (-0.01, 0.106, 0.154),
+                                  (-0.06, 0.117, 0.163), (-0.11, 0.132, 0.174), (-0.16, 0.152, 0.186),
+                                  (-0.21, 0.172, 0.2), (-0.26, 0.192, 0.212)],
+             seg=40, pleats=9, amp=0.05, cap=False)
 tube('sash', pelvis, [(0.085, 0.098, 0.146), (0.05, 0.104, 0.153), (0.015, 0.1, 0.149)], pleats=11, amp=0.04)
-tube('sash', pelvis, [(0.02, 0.018, 0.03), (-0.1, 0.016, 0.038), (-0.2, 0.014, 0.045)],
-     pleats=4, amp=0.3, loc=(0.075, 0.075, 0))                                           # sash end
+SASH_END = tube('sash', pelvis, [(0.02, 0.018, 0.03), (-0.05, 0.017, 0.034), (-0.1, 0.016, 0.038),
+                                 (-0.15, 0.015, 0.042), (-0.2, 0.014, 0.045)],
+                pleats=4, amp=0.3, loc=(0.075, 0.075, 0), seg=16, cap=False)        # sash end
 tube('dhoti', pelvis, [(-0.25, 0.02, 0.045), (-0.35, 0.025, 0.06), (-0.47, 0.03, 0.075)],
      pleats=5, amp=0.3, loc=(0.06, 0, 0))                                               # front pleats (kaccha)
 tube('skin', neck, [(0.1, 0.045, 0.048), (0.0, 0.05, 0.055), (-0.04, 0.055, 0.06)])
@@ -247,10 +281,12 @@ def set_walk(f, n=16, root_z=None):
     for side, off in (('L', 50.0), ('R', 0.0)):    # each arm swings with the OPPOSITE leg
         lag = 7.0                                  # the arm trails the body (follow-through)
         h = curve(HIP, pct + off - lag) - 12       # -20..+20, forward when the opposite leg is
-        fwd = max(h, 0) / 20.0
+        fwd = max(-24 + (h + 20) / 40.0 * 38, 0) / 14.0
         sh, el, wr = arms[side]
         sgn = 1 if side == 'L' else -1
-        sh.rotation_euler = (deg(-4 * sgn), deg(-0.6 * h), 0)
+        # real arm swing: ~15 deg forward, ~25 deg back (Hip curve -8..32 mapped onto -24..+14)
+        shoulder = -24 + (h + 20) / 40.0 * 38
+        sh.rotation_euler = (deg(9 * sgn), deg(-shoulder), 0)
         el.rotation_euler = (0, deg(-(12 + 22 * fwd)), 0)        # bends on the forward swing
         wr.rotation_euler = (0, deg(-(4 + 10 * curve(HIP, pct + off - 2 * lag) / 32)), 0)  # hand drags
         sw[side] = h
@@ -296,7 +332,7 @@ def set_stand():
     for s, sgn in (('L', 1), ('R', -1)):
         legs[s][0].rotation_euler = (deg(-3 * sgn), deg(-4 if s == 'L' else 6), 0)
         legs[s][1].rotation_euler = (0, deg(4), 0)
-        arms[s][0].rotation_euler = (deg(-6 * sgn), deg(4), 0)
+        arms[s][0].rotation_euler = (deg(7 * sgn), deg(4), 0)
         arms[s][1].rotation_euler = (0, deg(-14), 0)
         arms[s][2].rotation_euler = (0, deg(-6), 0)
     chest.rotation_euler = (0, deg(-3), 0)
@@ -351,21 +387,55 @@ def point_sun(cam_dir):
 
 
 def render_passes(tag):
-    for kind, mat in (('id', None), ('nrm', NM), ('dep', DM), ('lit', DIFF), ('litT', DIFF)):
-        for o in meshes:
-            o.data.materials[0] = ID_MATS[o['mat']] if mat is None else mat
+    for mode, kind in enumerate(('id', 'nrm', 'dep', 'lit', 'litT')):
+        scene['pass_mode'] = min(mode, 3)
         if kind in KEYS:
             point_sun(KEYS[kind])
         scene.render.filepath = os.path.join(OUT, f'{tag}_{kind}.png')
         bpy.ops.render.render(write_still=True)
 
 
+def add_cloth(ob, pin_above, stiff=6.0, mass=0.15):
+    vg = ob.vertex_groups.new(name='pin')
+    vg.add([v.index for v in ob.data.vertices if v.co.z > pin_above], 1.0, 'REPLACE')
+    m = ob.modifiers.new('cloth', 'CLOTH'); c = m.settings
+    c.quality = 12; c.mass = mass; c.air_damping = 0.4
+    c.tension_stiffness = c.compression_stiffness = stiff; c.shear_stiffness = stiff * 0.6
+    c.bending_stiffness = 0.15; c.vertex_group_mass = 'pin'
+    m.collision_settings.distance_min = 0.006
+    m.collision_settings.use_self_collision = False
+    return m
+
+
+def add_colliders():
+    for o in meshes:
+        if o in (SKIRT, SASH_END) or o['mat'] in ('pheta', 'hair', 'boss', 'steel'):
+            continue
+        o.modifiers.new('col', 'COLLISION')
+        o.collision.thickness_outer = 0.006
+        o.collision.damping = 0.8
+
+
 if MODE == 'walk':
     aim(-68, 5)                  # 3/4 front view from the figure's right, slightly low
-    zs = smooth_bob(16)
-    for f in range(16):
-        set_walk(f, 16, zs[f])
-        render_passes(f'walk{f:02d}')
+    N, CYC = 16, 3
+    zs = smooth_bob(N)
+    joints = [o for o in scene.objects if o.type == 'EMPTY']
+    scene.render.fps = 12
+    scene.frame_start, scene.frame_end = 1, N * CYC
+    for F in range(1, N * CYC + 1):              # keyframe the cycle three times over
+        set_walk((F - 1) % N, N, zs[(F - 1) % N])
+        for j in joints:
+            j.keyframe_insert('rotation_euler', frame=F)
+        root.keyframe_insert('location', frame=F)
+    for m in (add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.1), add_cloth(SASH_END, 0.0, stiff=3.0, mass=0.08)):
+        m.point_cache.frame_start, m.point_cache.frame_end = 1, N * CYC
+    add_colliders()
+    for F in range(1, N * CYC + 1):              # step the simulation in order; render the last cycle
+        scene.frame_set(F)
+        if F > N * (CYC - 1):
+            f = F - 1 - N * (CYC - 1)
+            render_passes(f'walk{f:02d}')
 elif MODE == 'turn':
     set_stand()
     for i in range(8):

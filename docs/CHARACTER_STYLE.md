@@ -123,3 +123,22 @@ The user on v2: "jittery… bobbing up and down", the arms and legs move "weird"
 - **Frames:** 16 per stride at 12 fps (about 1.3 s, a measured walk).
 - **Hem notch:** found by a debug render (colour each cloth piece by its joint): the near thigh's
   dhoti tube rose through the skirt. The tube now starts lower and narrower.
+
+## Proof of concept v4 (session 2): arms and cloth physics
+
+The user on v3: "the legs are actually fine". The arms "just move forward and come back to the same
+level as the torso… artificial", and "his hands are going through the shirt… the shirt would move,
+there would be some physics."
+- **Arm swing:** now about 15 deg forward and 25 deg back (it was ±12), mapped from the hip curve,
+  so the hand passes behind the hip. The arms were tilted slightly *inward* (a sign bug), so the
+  hands passed through the flared skirt; they now hang 9 deg outward.
+- **Cloth:** the angarkha skirt and the sash end are Blender cloth simulations, pinned at the waist.
+  Legs, arms and torso collide with them. The walk is keyframed three times; the cloth simulates
+  all three; the third cycle is rendered (the cloth has settled). Verified: skirt vertices move 3–8 cm
+  (3–6 px) per stride; the front hem kicks out on the forward stride and falls back in at passing.
+- **Passes without resetting the cloth:** one switchable material per piece (`pass_mat`, read
+  through the scene property `pass_mode` via an Attribute node), instead of swapping materials,
+  which resets the simulation.
+- **To check:** Blender's camera-space normals have z pointing *away* from the camera (camera-facing
+  surfaces have blue ≈ 38), so the rim-light vector in shade.py may light the wrong edges. The key
+  light now comes from the lit pass, so this only affects the rim.

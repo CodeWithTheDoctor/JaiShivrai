@@ -202,6 +202,9 @@ Lessons from two projects. Intentionally incomplete - add to it as new lessons c
 - **Don't invent gait angles.** Use normative clinical gait curves; invented ones read as "stupid".
 - **Overlap rigid pieces generously** (torso into sash, dhoti tops deep inside the skirt). Twist and
   swing open gaps or poke cloth through.
+- **Cloth in Blender from a script:** keyframe the cycle several times, step `frame_set` in order,
+  and render the last cycle. Never swap materials mid-simulation (it resets the cloth); switch
+  passes with a scene property read by an Attribute node (type VIEW_LAYER).
 - **Measure, don't eyeball:** per-frame head-top and foot-bottom pixel rows; a debug render that
   colours each piece by its joint finds clipping in one shot.
 
