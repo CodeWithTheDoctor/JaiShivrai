@@ -22,3 +22,4 @@ art_src/refs/list*.txt
 __pycache__/
 *.pyc
 !art_src/preview/char_styles_*.png
+!art_src/preview/poc3d_*

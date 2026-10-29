@@ -76,3 +76,18 @@ style at fewer pixels, and the T4 close-up draws it at more.
   palette swap, not by redrawing.
 - **C** keeps the user's body and face; only the pheta, the colours, the sash and the dhoti are new.
   Its silhouette (a big head, a long single leg) is still the platformer drawing.
+
+## 3D → pixel proof of concept v1 (session 2)
+
+Code: `art_src/characters3d/build_maval.py` (Blender, `-b --factory-startup -P ... -- <out> walk|turn`)
+renders raw passes (material ID, camera-space normal, depth) without anti-aliasing;
+`shade.py` does the look in numpy (5-tone palette ramps per material, a key light and a rim
+light, speckle cleanup, silhouette and depth-step outlines, `relight()` for torch or dusk);
+`sheet.py` makes `art_src/preview/poc3d_v1_sheet.png` and `poc3d_v1_walk.gif` (12 fps).
+
+- **Proves:** any angle from one model (8-view turnaround), a smooth 12-frame walk for free, crisp
+  pixels with no 3D blur, and relighting the same frames for torchlight.
+- **Not yet at the Blasphemous bar:** the figure is a mannequin built from primitives (boxy torso,
+  stick limbs, ball hands, rigid cloth). The next quality steps: a proper sculpted body mesh, cloth
+  with folds (or Blender cloth simulation), real hands, and more pixels for close shots. Then
+  hand-painted detail passes on key frames, plus a darker, richer palette.
