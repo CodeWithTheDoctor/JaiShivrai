@@ -71,7 +71,7 @@ Notes for planning it:
   readable, elegant) and keep true close-ups to a few (tools, the hand on the throne).
 - Reuse the approved valley set from new angles wherever possible.
 - The user's own story card says "not everything is black and white". Keep the villainy
-  grounded rather than cartoonish, and check the "evil smile" beat with the user.
+  grounded rather than cartoonish. Agreed: a satisfied look ending in a *subtle*, slightly evil smile.
 - Context: Jawali's More was an *Adilshahi* (Bijapur) vassal. The prologue's invaders are
   the general Sultanate/Mughal era, so check which power each shot depicts.
 
@@ -84,6 +84,8 @@ Notes for planning it:
    The repo is under git since session 2 (branch `main`, no remote yet).
 2. **Character style agreement** (Maharaj + the scout restyle + one villager): research,
    style options, the user picks. This decides the cost of every people shot.
+   **In progress (session 2):** options A/B/C in `docs/CHARACTER_STYLE.md` and
+   `art_src/preview/char_styles_v1*.png` (code: `art_src/characters/`). B recommended; waiting for the pick.
 3. Refactor the reusable generators out of `make_valley.py` into `art_src/pixel_toolkit.py`.
 4. **Animatic:** every shot as a rough blockout with timing, in a sequencer scene. Lock pacing.
 5. Polish shot by shot (Peace first, reusing the valley; then Terror).

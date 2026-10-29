@@ -1,0 +1,62 @@
+# Character style (step 2): research and options
+
+**Status: options v1 shown to the user; waiting for their pick.**
+Sheet: `art_src/preview/char_styles_v1.png`. In-scene scale test: `char_styles_v1_in_scene.png`
+(+ `_zoom.png`). Generator: `python3 art_src/characters/make_style_sheet.py`.
+
+## References (Wikimedia Commons, in `art_src/refs/set4_characters/`, sources in `sources.txt`)
+
+| Reference | What it gives us |
+|-----------|------------------|
+| Portraits of Shivaji Maharaj from his lifetime (British Museum c. 1680–87; Rijksmuseum c. 1675–85, two) | His face, turban and dress |
+| *The Siege of Daulatabad, 1633* (Padshahnama) | A Mughal army in the Deccan: soldiers' dress, standards, horses |
+| *Surrender of Udgir fort, 1636* (Padshahnama) | A Deccan fort, cannon, army camp |
+| *Mahratta Women of the Konkan*, *Mahrattas of the Dekhan*, *A Mahratta Chief* (photos, 1855) | Everyday Maratha dress (later than our period, but the drape of the nauvari and pheta changed little) |
+
+## Visual facts (draw from these)
+
+1. **Maharaj (all three portraits agree):** seen in profile; a rounded turban with a black heron
+   plume (kalgi) and a jewel or pearls at the front; long sideburns joining a **pointed beard** and
+   moustache; an aquiline nose; a pearl earring.
+2. **His dress:** a long **white jama** (striped or floral) to below the knee; a **dark sash across
+   the chest**; a dark waist sash (patka) with gold; a sword at the hip, his hand resting on the hilt.
+3. **Mughal army, 1633:** **no uniforms.** The jamas are green, red, white and yellow, with white or
+   striped turbans. They carry round dark shields with bosses, lances, bows and quivers. The pennants
+   are **orange-red and swallow-tailed**, and the horses wear rich caparisons.
+4. **Village women:** a **nauvari** (nine-yard saree) tucked between the legs, ending at mid-calf;
+   the pallu over the left shoulder, falling down the back; a short-sleeved choli; the hair in a bun
+   at the back; bare feet; bangles; a nose ring (too small to show at sprite size).
+5. **Village men:** a wound **pheta** with a tail; a white dhoti tucked at the back (kaccha); a shawl
+   (uparne) or a short jacket; bare feet.
+
+Not done yet: films (Tanhaji, Har Har Mahadev, Farzand, Chhaava) and existing Shivaji sprites. Film
+stills are copyrighted, so they are for discussion only, never something to draw from.
+
+## The three options (same three characters, all facing right)
+
+| | A "Diorama" | B "Hi-bit" (recommended) | C "Messenger" |
+|---|---|---|---|
+| Height | ~24 px | ~40 px | ~80 px |
+| Outline | none | 1 px, coloured from each material's darkest shade, lighter on the sunlit side | 1 px black |
+| Tones per material | 3 | 4–5 | 2–3 (from the user's drawing) |
+| Face | a dot for the eye; the beard as a shape | eye, nose, beard and moustache read | full features |
+| Cost to animate | lowest (4–6 frames, small) | medium | highest (big, many pixels per frame) |
+| Fits the environment art | yes, but faces vanish at real size | **yes: no hard line, the same "hi-bit" clusters** | no: the black line reads as a sticker on the outline-free world |
+
+Why B: the environment has no outlines anywhere (STYLE_GUIDE: rim light only where there's a reason).
+A coloured selective outline separates a figure from the busy green without the sticker look.
+At 40 px a face still reads, which matters for Maharaj. And 40 px figures are affordable to
+animate across the prologue's many people shots. The same rules then scale: wide shots draw the same
+style at fewer pixels, and the T4 close-up draws it at more.
+
+## Known weaknesses of v1 (my own review)
+
+- **The heads are big** (about 4.5 heads tall). That's friendly and readable, but less heroic than
+  the Ghost of Tsushima touchstone. Option: keep B's rules and lengthen adults to about 6 heads
+  (48 px).
+- **Maharaj's near arm** is only a shading line on white; it needs one more value step.
+- **Lighting:** the sprites are lit for daytime, sun upper right. In the backlit dawn frame they look
+  too bright. Each shot will need a palette shift (a dawn, dusk or torchlight version), done by
+  palette swap, not by redrawing.
+- **C** keeps the user's body and face; only the pheta, the colours, the sash and the dhoti are new.
+  Its silhouette (a big head, a long single leg) is still the platformer drawing.

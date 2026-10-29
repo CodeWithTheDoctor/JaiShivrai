@@ -21,3 +21,4 @@ art_src/refs/list*.txt
 # Python
 __pycache__/
 *.pyc
+!art_src/preview/char_styles_*.png
