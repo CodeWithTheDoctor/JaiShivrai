@@ -29,7 +29,8 @@ def load(path, n=None):
     return a / (65535.0 if a.max() > 255 else 255.0)
 
 
-def shade(prefix, pal=DAY, key=(0.55, 0.6, 0.58), rim=(-0.75, 0.35, -0.55)):
+def shade(prefix, pal=None, key=(0.55, 0.6, 0.58), rim=(-0.75, 0.35, -0.55), lit='lit'):
+    pal = PAINT if pal is None else pal
     idp, nrm, dep = load(prefix + '_id.png'), load(prefix + '_nrm.png'), load(prefix + '_dep.png')
     alpha = idp[..., 3] > 0.5
     mid = np.clip(np.rint(idp[..., 0] * 16).astype(int) - 1, 0, len(MATS) - 1)
@@ -37,8 +38,14 @@ def shade(prefix, pal=DAY, key=(0.55, 0.6, 0.58), rim=(-0.75, 0.35, -0.55)):
     n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6
     k = np.array(key) / np.linalg.norm(key)
     r = np.array(rim) / np.linalg.norm(rim)
-    d = (n * k).sum(-1)
-    tone = np.digitize(d, [-0.05, 0.28, 0.6, 0.86])           # 0..4
+    import os
+    if os.path.exists(f'{prefix}_{lit}.png'):            # Blender's lit pass: N.L with cast shadows
+        L = load(f'{prefix}_{lit}.png')[..., 0]
+        L = L / max(np.percentile(L[alpha], 99), 1e-3)
+        tone = np.digitize(L, [0.03, 0.3, 0.6, 0.86])
+    else:
+        d = (n * k).sum(-1)
+        tone = np.digitize(d, [-0.05, 0.28, 0.6, 0.86])      # 0..4
     tone = np.where((n * r).sum(-1) > 0.55, np.minimum(tone + 2, 4), tone)   # rim light
     depth = dep[..., 0]
     H, W = alpha.shape
@@ -90,3 +97,7 @@ def relight(pal, shadow, light):
 
 TORCH = relight(DAY, shadow=(0.22, 0.24, 0.42), light=(1.15, 0.78, 0.52))
 TORCH_KEY = (-0.7, -0.05, 0.7)      # a torch held low, front-left
+
+
+# painterly default: shadows lean cool, lights lean warm
+PAINT = relight(DAY, shadow=(0.82, 0.88, 1.12), light=(1.05, 1.0, 0.93))
