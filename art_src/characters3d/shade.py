@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 
 MATS = ['skin', 'hair', 'pheta', 'angarkha', 'sash', 'dhoti', 'shield', 'steel', 'boss',
-        'jama', 'pearl', 'churi', 'tilak']
+        'jama', 'pearl', 'churi', 'tilak', 'shela', 'armor', 'flag', 'kavdi']
 
 
 def ramp(*hexes):
@@ -44,7 +44,8 @@ def shade(prefix, pal=None, key=(0.55, 0.6, 0.58), rim=None, lit=None, tones=(0.
     pal = PAINT if pal is None else pal
     idp, nrm, dep = load(prefix + '_id.png'), load(prefix + '_nrm.png'), load(prefix + '_dep.png')
     alpha = idp[..., 3] > 0.5
-    mid = np.clip(np.rint(idp[..., 0] * 16).astype(int) - 1, 0, len(MATS) - 1)
+    mid = np.clip(np.rint(idp[..., 0] * 32).astype(int) - 1, 0, len(MATS) - 1)
+    patt = idp[..., 1]                    # 1 = gold zari, 0.5 = trim border
     n = nrm[..., :3] * 2 - 1
     n[..., 2] *= -1                      # Blender camera space: +z points away from the camera
     n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6
@@ -73,6 +74,17 @@ def shade(prefix, pal=None, key=(0.55, 0.6, 0.58), rim=None, lit=None, tones=(0.
         sel = alpha & (mid == i)
         idx = np.clip(tone[sel] + (1 if m in ('steel', 'boss') else 0), 0, 4)   # metal: one step brighter
         out[sel, :3] = pal[m][idx]
+    if 'zari' in pal:                     # woven gold and trim borders (Maharaj only)
+        # drop lone single pattern pixels (they read as glitter, not motifs)
+        pz = (patt > 0.75)
+        nbz = np.zeros_like(pz, dtype=int)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nbz += np.roll(np.roll(pz, dy, 0), dx, 1)
+        patt = np.where(pz & (nbz == 0), 0.0, patt)
+        z = alpha & (patt > 0.75)
+        out[z, :3] = pal['zari'][np.clip(tone[z] + 1, 0, 4)]
+        tr = alpha & (patt > 0.25) & (patt <= 0.75)
+        out[tr, :3] = pal['trim'][tone[tr]]
     out[alpha, 3] = 255
 
     # outlines: the silhouette, and only big depth steps (a limb crossing in front of the body)
@@ -136,3 +148,36 @@ TORCH['dhoti'] = np.clip(_W * _tw, 0, 255).astype(np.uint8)
 # Maharaj (film look): A = ivory jama, B = full saffron jama. Saffron jire-top and gold-saffron patka in both.
 MH_A = relight(dict(DAY, sash=GOLD_SASH), shadow=(0.82, 0.88, 1.12), light=(1.05, 1.0, 0.93))
 MH_B = relight(dict(DAY, sash=GOLD_SASH, jama=SAFFRON_COAT), shadow=(0.82, 0.88, 1.12), light=(1.05, 1.0, 0.93))
+
+# ---- Maharaj (grand) looks: extra materials, woven gold (zari) and trim borders
+ZARI = ramp('5a3a08', '9a6a14', 'd6a232', 'f4cc5c', 'fff0b0')
+_EXTRA = {
+    'shela': ramp('2c0606', '5e0e0c', '96181a', 'c02a24', 'e04a38'),     # red brocade
+    'kavdi': ramp('6a5a42', 'a8967a', 'dccbaa', 'f2e6cc', 'fffaee'),     # cowrie shells
+    'armor': ramp('16161c', '2e3038', '565a66', '8a909c', 'c8ced8'),     # dark steel
+    'flag': ramp('5a1e04', 'a8400a', 'e8701a', 'ff9a34', 'ffc46a'),      # bhagwa
+    'pearl': ramp('6e685c', 'aaa292', 'e6dece', 'f8f4ea', 'ffffff'),
+    'boss': ramp('4a2c06', '8a5c12', 'c8922a', 'f0c454', 'fff2b4'),      # bright gold
+}
+_SAFF_PAGDI = ramp('5a1c04', 'a83c0a', 'e86818', 'fc8e2c', 'ffb864')
+_RED_PAGDI = ramp('3a0606', '780e0e', 'b01c18', 'd8342a', 'f05a40')
+_IVORY = ramp('5e5850', '9c9488', 'd8d0c0', 'f2ecdc', 'fffcf4')
+_SAFF_PATKA = ramp('5a1a04', 'a8380a', 'e66218', 'fa8a2a', 'ffb058')
+_RED_PATKA = ramp('3a0606', '7a1010', 'b42018', 'dc3a26', 'f86040')
+
+
+_SKIN_MH = ramp('3e2218', '74442a', 'a86e48', 'd0946a', 'eebc8c')     # warmer, glowing skin
+
+
+def _look(**kw):
+    d = dict(DAY); d.update(_EXTRA); d['skin'] = _SKIN_MH; d.update(kw); d['zari'] = ZARI
+    return relight(d, shadow=(0.84, 0.88, 1.1), light=(1.04, 1.0, 0.95))
+
+
+MH_LOOKS = {
+    'darbar': _look(pheta=_SAFF_PAGDI, jama=_IVORY, sash=_SAFF_PATKA, churi=_IVORY, trim=_SAFF_PATKA),
+    'raja': _look(pheta=_RED_PAGDI, jama=_IVORY, sash=_RED_PATKA, churi=_IVORY, trim=_RED_PATKA),
+    'rann': _look(pheta=_SAFF_PAGDI, jama=_SAFF_PATKA, sash=_RED_PATKA, churi=_IVORY, trim=_RED_PATKA),
+}
+for _k in MH_LOOKS:
+    MH_LOOKS[_k]['trim'] = MH_LOOKS[_k]['trim']

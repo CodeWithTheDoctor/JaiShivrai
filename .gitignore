@@ -24,3 +24,6 @@ __pycache__/
 !art_src/preview/char_styles_*.png
 !art_src/preview/poc3d_*
 !art_src/preview/maharaj_*
+
+# film stills the user shared as inspiration: copyrighted, discussion only, never drawn from directly
+art_src/refs/inspo_film/

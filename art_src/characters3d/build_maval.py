@@ -19,8 +19,46 @@ scene = bpy.context.scene
 
 # ---------------------------------------------------------------- materials (ID colours)
 MATS = ['skin', 'hair', 'pheta', 'angarkha', 'sash', 'dhoti', 'shield', 'steel', 'boss',
-        'jama', 'pearl', 'churi', 'tilak']
-ID = {m: (i + 1) / 16.0 for i, m in enumerate(MATS)}     # red channel encodes the material
+        'jama', 'pearl', 'churi', 'tilak', 'shela', 'armor', 'flag', 'kavdi']
+ID = {m: (i + 1) / 32.0 for i, m in enumerate(MATS)}     # red channel encodes the material
+LOOK = argv[3] if len(argv) > 3 else 'darbar'          # Maharaj looks: darbar | raja | rann
+
+# Pattern channel (green of the ID pass): 1.0 = gold zari, 0.5 = trim border, 0 = plain.
+# Drawn in each object's Generated coordinates, so it sticks to the cloth as it moves.
+PATTERN = {'pheta': 'stripes', 'sash': 'stripes', 'jama': 'buttis', 'shela': 'buttis',
+           'armor': 'edges', 'churi': 'none'}
+
+
+def pattern_socket(nt, kind):
+    N = nt.nodes.new; L = nt.links.new
+    tc = N('ShaderNodeTexCoord'); sx = N('ShaderNodeSeparateXYZ'); L(tc.outputs['Generated'], sx.inputs[0])
+    def math(op, a, b=None, v=None):
+        m = N('ShaderNodeMath'); m.operation = op
+        for i, x in enumerate((a, b)):
+            if x is None: continue
+            if isinstance(x, (int, float)): m.inputs[i].default_value = x
+            else: L(x, m.inputs[i])
+        return m.outputs[0]
+    if kind == 'stripes':                       # diagonal zari bands
+        d = math('ADD', math('ADD', sx.outputs['X'], sx.outputs['Z']), math('MULTIPLY', sx.outputs['Y'], 0.6))
+        f = math('FRACT', math('MULTIPLY', d, 5.5))
+        return math('LESS_THAN', f, 0.3)
+    if kind in ('buttis', 'edges'):
+        trim = math('LESS_THAN', sx.outputs['Z'], 0.045)           # hem / cuff border
+        if kind == 'edges':
+            e = math('MAXIMUM', math('GREATER_THAN', sx.outputs['Z'], 0.95), trim)
+            return math('MULTIPLY', e, 0.5)
+        vo = N('ShaderNodeTexVoronoi'); vm = N('ShaderNodeVectorMath'); vm.operation = 'SCALE'
+        vm.inputs['Scale'].default_value = 4.0; L(tc.outputs['Generated'], vm.inputs[0]); L(vm.outputs[0], vo.inputs['Vector'])
+        dots = math('LESS_THAN', vo.outputs['Distance'], 0.18)
+        # the angarkha's diagonal wrap opening (only on objects tagged wrap=1): a trim band
+        aw = N('ShaderNodeAttribute'); aw.attribute_type = 'OBJECT'; aw.attribute_name = 'wrap'
+        band = math('LESS_THAN', math('ABSOLUTE', math('SUBTRACT', sx.outputs['Y'],
+                    math('ADD', math('MULTIPLY', sx.outputs['Z'], 0.85), 0.05))), 0.035)
+        front = math('GREATER_THAN', sx.outputs['X'], 0.5)
+        wrap = math('MULTIPLY', math('MULTIPLY', band, front), aw.outputs['Fac'])
+        return math('MAXIMUM', dots, math('MULTIPLY', math('MAXIMUM', trim, wrap), 0.5))
+    return None
 
 
 def emission_mat(name, color):
@@ -34,12 +72,16 @@ def emission_mat(name, color):
     return m
 
 
-def pass_mat(name, idv):
+def pass_mat(name, idv, pattern=None):
     """One material that renders every pass, switched by the scene property 'pass_mode'.
     Swapping materials instead would reset the cloth simulation."""
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear(); N = nt.nodes.new; L = nt.links.new
     e_id = N('ShaderNodeEmission'); e_id.inputs[0].default_value = (idv, 0, 0, 1)
+    ps = pattern_socket(nt, pattern) if pattern and pattern != 'none' else None
+    if ps is not None:
+        cc = N('ShaderNodeCombineColor'); cc.inputs[0].default_value = idv
+        L(ps, cc.inputs[1]); L(cc.outputs[0], e_id.inputs[0])
     g = N('ShaderNodeNewGeometry')
     vt = N('ShaderNodeVectorTransform'); vt.vector_type = 'NORMAL'
     vt.convert_from = 'WORLD'; vt.convert_to = 'CAMERA'
@@ -66,7 +108,7 @@ def pass_mat(name, idv):
     return m
 
 
-ID_MATS = {k: pass_mat('id_' + k, v) for k, v in ID.items()}
+ID_MATS = {k: pass_mat('id_' + k, v, PATTERN.get(k) if MH else None) for k, v in ID.items()}
 scene['pass_mode'] = 0
 
 # normal pass material: camera-space normal * 0.5 + 0.5
@@ -159,6 +201,9 @@ def limb(mat, parent, length, r_top, r_bot):
     return part('cone', mat, parent, loc=(0, 0, -length / 2), r1=r_bot, r2=r_top, depth=length)
 
 
+if MH:
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'maharaj.py')).read())
+
 # ---------------------------------------------------------------- the figure (faces +X, Z up)
 # ~1.68 m, about 7.3 heads. Lean, wiry Maval build.
 root = joint('root', None, (0, 0, 0.98))
@@ -169,21 +214,12 @@ head = joint('head', neck, (0.0, 0, 0.08))
 
 COAT = 'jama' if MH else 'angarkha'
 # torso: angarkha over a lean V-shaped chest; skirt flares with folds to the upper thigh
-tube(COAT, chest, [(0.42, 0.05, 0.075, 0.01), (0.395, 0.085, 0.16, 0.01), (0.34, 0.105, 0.185, 0.012),
+TORSO = tube(COAT, chest, [(0.42, 0.05, 0.075, 0.01), (0.395, 0.085, 0.16, 0.01), (0.34, 0.105, 0.185, 0.012),
                          (0.24, 0.112, 0.168, 0.015), (0.12, 0.097, 0.146, 0.008), (0.0, 0.09, 0.136),
                          (-0.12, 0.09, 0.136)])
 if MH:
-    # long jama: fitted at the waist, a full flare to below the knee (the Dhurandhar silhouette)
-    SKIRT = tube('jama', pelvis, [(0.11, 0.094, 0.14), (0.04, 0.1, 0.148), (-0.04, 0.12, 0.162),
-                                  (-0.13, 0.142, 0.178), (-0.23, 0.17, 0.2), (-0.34, 0.195, 0.222),
-                                  (-0.45, 0.22, 0.242), (-0.56, 0.24, 0.258), (-0.66, 0.255, 0.27)],
-                 seg=48, pleats=13, amp=0.1, cap=False)
-    # wide patka with two long hanging ends at the front
-    tube('sash', pelvis, [(0.1, 0.1, 0.15), (0.06, 0.108, 0.158), (0.01, 0.106, 0.156), (-0.02, 0.1, 0.15)],
-         pleats=13, amp=0.04)
-    SASH_ENDS = [tube('sash', pelvis, [(0.0, 0.014, 0.045), (-0.1, 0.014, 0.05), (-0.2, 0.013, 0.054),
-                                       (-0.3, 0.013, 0.058), (-0.38, 0.012, 0.06)],
-                      pleats=3, amp=0.12, loc=(0.115, dy, 0), seg=16, cap=False) for dy in (0.045, -0.035)]
+    TORSO['wrap'] = 1
+    SKIRT, SASH_ENDS = mh_skirt(pelvis)
 else:
     SKIRT = tube('angarkha', pelvis, [(0.11, 0.092, 0.138), (0.05, 0.098, 0.146), (-0.01, 0.106, 0.154),
                                       (-0.06, 0.117, 0.163), (-0.11, 0.132, 0.174), (-0.16, 0.152, 0.186),
@@ -209,38 +245,8 @@ for y in (0.033, -0.033):
     part('sphere', 'hair', head, loc=(0.086, y, 0.118), scale=(0.008, 0.011, 0.008))   # eyes
     part('sphere', 'hair', head, loc=(0.088, y, 0.145), scale=(0.01, 0.027, 0.007))    # brows
 if MH:
-    # upturned moustache, long sideburns, pointed beard, pearl earring, chandrakor tilak
-    part('sphere', 'hair', head, loc=(0.094, 0, 0.066), scale=(0.02, 0.058, 0.013))
-    for y in (0.05, -0.05):
-        part('sphere', 'hair', head, loc=(0.086, y, 0.072), scale=(0.014, 0.024, 0.011),
-             rot=(math.radians(-35 if y > 0 else 35), 0, 0))                       # upturned ends
-        part('sphere', 'hair', head, loc=(0.025, y * 1.5, 0.065), scale=(0.028, 0.009, 0.05))  # sideburns
-    part('sphere', 'hair', head, loc=(0.055, 0, 0.012), scale=(0.042, 0.058, 0.03))       # beard on the jaw
-    part('cone', 'hair', head, loc=(0.085, 0, -0.03), r1=0.002, r2=0.04, depth=0.08,
-         rot=(0, math.radians(-28), 0))                                                  # pointed beard
-    part('sphere', 'hair', head, loc=(-0.03, 0, 0.13), scale=(0.08, 0.084, 0.09))          # back hair
-    for y in (0.085, -0.085):
-        pe = part('sphere', 'pearl', head, loc=(0.0, y, 0.065), scale=(0.012, 0.012, 0.014))  # bhikbali
-        pe['g'] = 'head'
-    t = part('sphere', 'tilak', head, loc=(0.093, 0, 0.16), scale=(0.006, 0.02, 0.008))   # chandrakor
-    t['g'] = 'head'
-    # jire-top: a tall crown rising to a peak at the back, wrapped bands, sarpech, plume, pearl strings
-    part('sphere', 'pheta', head, loc=(-0.02, 0, 0.225), scale=(0.112, 0.102, 0.118),
-         rot=(0, math.radians(-14), 0))                                                  # crown, leaning back
-    part('sphere', 'pheta', head, loc=(-0.075, 0, 0.3), scale=(0.05, 0.06, 0.045))        # knot at the back
-    for i, (z, rr) in enumerate([(0.165, 0.104), (0.2, 0.108), (0.235, 0.1)]):
-        w = part('torus', 'pheta', head, loc=(0.008 * i, 0, z), R=rr, r=0.02,
-                 rot=(0, math.radians(-10 + 7 * i), 0))
-        w['soft'] = 1
-    sp = part('sphere', 'boss', head, loc=(0.105, 0, 0.215), scale=(0.016, 0.03, 0.03))   # sarpech jewel
-    sp['g'] = 'jewel'
-    pl = part('cone', 'pearl', head, loc=(0.04, 0, 0.335), r1=0.005, r2=0.026, depth=0.12,
-              rot=(0, math.radians(-58), 0))                                            # kalgi, swept back
-    pl['g'] = 'plume'
-    for k, rr in enumerate((0.075, 0.095)):                                             # necklace strands
-        nk = part('torus', 'pearl', chest, loc=(0.03 + 0.015 * k, 0, 0.39 - 0.05 * k), R=rr, r=0.008,
-                  rot=(0, math.radians(-25), 0))
-        nk['g'] = 'necklace'
+    mh_head(head)
+    mh_jewels(chest)
 else:
     part('sphere', 'hair', head, loc=(0.093, 0, 0.066), scale=(0.022, 0.062, 0.014))       # moustache
     for y in (0.05, -0.05):
@@ -265,8 +271,7 @@ for side, y in (('L', 0.168), ('R', -0.168)):
                           (-0.27, 0.064, 0.058), (-0.29, 0.066, 0.06)], pleats=4, amp=0.12)
     el = joint('elbow_' + side, sh, (0, 0, -0.28))
     if MH:
-        tube(COAT, el, [(0.02, 0.05, 0.048), (-0.08, 0.046, 0.043), (-0.17, 0.038, 0.035),
-                        (-0.225, 0.034, 0.031), (-0.235, 0.034, 0.031)], pleats=5, amp=0.1)
+        mh_forearm(el)
     else:
         tube('skin', el, [(0.0, 0.036, 0.034), (-0.05, 0.042, 0.037), (-0.12, 0.036, 0.032),
                           (-0.2, 0.026, 0.024), (-0.235, 0.024, 0.022)])
@@ -281,16 +286,7 @@ legs, feet = {}, []
 for side, y in (('L', 0.085), ('R', -0.085)):
     hp = joint('hip_' + side, pelvis, (0, y, -0.06))
     if MH:
-        tube('churi', hp, [(-0.1, 0.085, 0.085), (-0.25, 0.075, 0.072), (-0.44, 0.055, 0.052)])
-        kn = joint('knee_' + side, hp, (0, 0, -0.44))
-        tube('churi', kn, [(0.02, 0.054, 0.052), (-0.1, 0.056, 0.05, -0.008), (-0.25, 0.042, 0.04),
-                           (-0.36, 0.038, 0.036), (-0.42, 0.04, 0.038)], pleats=6, amp=0.12)
-        an = joint('ankle_' + side, kn, (0, 0, -0.42))
-        feet.append(part('sphere', 'churi', an, loc=(0.06, 0, -0.028), scale=(0.12, 0.045, 0.036)))
-        feet.append(part('sphere', 'churi', an, loc=(-0.01, 0, -0.03), scale=(0.042, 0.038, 0.038)))
-        tip = part('cone', 'boss', an, loc=(0.18, 0, -0.012), r1=0.018, r2=0.003, depth=0.05,
-                   rot=(0, math.radians(60), 0))                                         # curled mojari toe
-        feet.append(tip)
+        kn, an = mh_leg(side, hp, feet)
     else:
         tube('dhoti', hp, [(-0.17, 0.084, 0.084), (-0.23, 0.104, 0.1), (-0.36, 0.094, 0.09), (-0.49, 0.078, 0.075),
                            (-0.52, 0.07, 0.068)], pleats=7, amp=0.11)
@@ -309,11 +305,19 @@ if not MH:
     part('torus', 'boss', chest, loc=(-0.13, 0, 0.17), R=0.195, r=0.014, rot=(0, math.radians(90), 0))
     for dy, dz in ((0.06, 0.06), (-0.06, 0.06), (0.06, -0.06), (-0.06, -0.06)):
         part('sphere', 'boss', chest, loc=(-0.163, dy, 0.17 + dz), scale=(0.024, 0.024, 0.024))
-SW_Y, SW_X = (0.2, 16) if MH else (0.15, 0)         # Maharaj: outside the flared jama, splayed out
-part('cube', 'steel', pelvis, loc=(-0.06, SW_Y + (0.06 if MH else 0), -0.22), scale=(0.022, 0.018, 0.62),
-     rot=(math.radians(SW_X), math.radians(35), 0))                                    # scabbard
-part('cube', 'boss', pelvis, loc=(0.16, SW_Y - 0.02 if MH else 0.15, 0.05), scale=(0.025, 0.025, 0.1),
-     rot=(0, math.radians(35), 0))                                                     # hilt
+FLAG = None
+if MH:
+    mh_sword(pelvis)
+    if LOOK == 'darbar':
+        mh_shela(chest)
+    if LOOK == 'rann':
+        mh_armor(chest)
+        FLAG = mh_flag(pelvis)
+else:
+    part('cube', 'steel', pelvis, loc=(-0.06, 0.15, -0.22), scale=(0.022, 0.018, 0.62),
+         rot=(0, math.radians(35), 0))                                                 # scabbard
+    part('cube', 'boss', pelvis, loc=(0.16, 0.15, 0.05), scale=(0.025, 0.025, 0.1),
+         rot=(0, math.radians(35), 0))                                                 # hilt
 
 
 # ---------------------------------------------------------------- part groups (for inner outlines)
@@ -471,7 +475,7 @@ scene.cycles.max_bounces = 0
 scene.cycles.light_sampling_threshold = 0.0
 scene.render.filter_size = 0.01            # no anti-aliasing: one sample, no filter
 scene.render.film_transparent = True
-scene.render.resolution_x = scene.render.resolution_y = 168
+scene.render.resolution_x = scene.render.resolution_y = 336 if MH else 168
 scene.render.resolution_percentage = 100
 scene.view_settings.view_transform = 'Raw'
 scene.render.image_settings.file_format = 'PNG'
@@ -507,8 +511,9 @@ def render_passes(tag):
 
 
 def add_cloth(ob, pin_above, stiff=6.0, mass=0.15):
-    vg = ob.vertex_groups.new(name='pin')
-    vg.add([v.index for v in ob.data.vertices if v.co.z > pin_above], 1.0, 'REPLACE')
+    if 'pin' not in ob.vertex_groups:
+        vg = ob.vertex_groups.new(name='pin')
+        vg.add([v.index for v in ob.data.vertices if v.co.z > pin_above], 1.0, 'REPLACE')
     m = ob.modifiers.new('cloth', 'CLOTH'); c = m.settings
     c.quality = 12; c.mass = mass; c.air_damping = 0.4
     c.tension_stiffness = c.compression_stiffness = stiff; c.shear_stiffness = stiff * 0.6
@@ -520,7 +525,10 @@ def add_cloth(ob, pin_above, stiff=6.0, mass=0.15):
 
 def add_colliders():
     for o in meshes:
-        if o == SKIRT or o in SASH_ENDS or o['mat'] in ('pheta', 'hair', 'boss', 'steel', 'pearl', 'tilak'):
+        if o.get('g') in ('sword', 'hilt', 'mala', 'sun', 'jewel', 'tassel', 'turra', 'kada'):
+            continue
+        if o == SKIRT or o == FLAG or o in SASH_ENDS or o['mat'] in ('pheta', 'hair', 'boss', 'steel', 'pearl',
+                                                                     'tilak', 'kavdi', 'shield'):
             continue
         o.modifiers.new('col', 'COLLISION')
         o.collision.thickness_outer = 0.02 if o.parent and o.parent.name.startswith(('elbow', 'wrist')) else 0.008
@@ -547,6 +555,29 @@ if MODE == 'walk':
         if F > N * (CYC - 1):
             f = F - 1 - N * (CYC - 1)
             render_passes(f'walk{f:02d}')
+elif MODE == 'hero':
+    set_hero()
+    joints = [o for o in scene.objects if o.type == 'EMPTY']
+    scene.render.fps = 12
+    scene.frame_start, scene.frame_end = 1, 40
+    for F in (1, 40):
+        for j in joints:
+            j.keyframe_insert('rotation_euler', frame=F)
+        root.keyframe_insert('location', frame=F)
+    cl = [add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.1)] + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]
+    if FLAG is not None:
+        cl.append(add_cloth(FLAG, 0, stiff=2.0, mass=0.06))
+        bpy.ops.object.effector_add(type='WIND', location=(0.8, 0.0, 2.0), rotation=(0, math.radians(-95), math.radians(-12)))
+        w = bpy.context.active_object; w.field.strength = 160.0; w.field.noise = 3.0; w.field.flow = 0.6
+    for m in cl:
+        m.point_cache.frame_start, m.point_cache.frame_end = 1, 40
+    add_colliders()
+    for F in range(1, 41):
+        scene.frame_set(F)
+    for name, az, el in (('hero', -40, -7), ('front', -10, -2), ('side', -85, 0)):
+        aim(az, el, target=(0, 0, 1.0))
+        bpy.context.view_layer.update()
+        render_passes(name)
 elif MODE == 'turn':
     set_stand()
     joints = [o for o in scene.objects if o.type == 'EMPTY']

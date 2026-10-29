@@ -204,3 +204,40 @@ sash ends (they broke into gold flecks), the sword outside the jama (it was poki
 
 **Open:** the jire-top's exact shape (the real jire-top has a distinctive profile; the user may have a
 reference); the chandrakor is only 1 px at this size; the front-view sash ends are still slightly broken.
+
+## Maharaj v2: grand (session 2)
+
+The user on v1: "the jire-top needs to be much more grand. Overall the character needs to look a lot more
+grand, almost divinely… I'm okay with other characters not having very good graphics, but Maharaj's
+needs to be divine, really extremely good and detailed. Almost as if he's an avatar of God himself."
+They shared five film stills (`art_src/refs/inspo_film/`, git-ignored: copyrighted, discussion only).
+
+**Visual facts from the user's references:** a pagdi much bigger than the head, with crossing bands and
+gold zari stripes (saffron, or red-gold), a red turra fan and a gold tassel; a full broad beard, a big
+curled moustache, curly hair to the shoulders, gold hoop earrings with a pearl drop, a bold red
+chandrakor; many layered malas to the waist (pearls, gold beads, kavdi) and a gold sun pendant; an ivory
+angarkha with zari buttis, the diagonal wrap edged in trim, a hem border; a wide striped patka with
+hanging ends; a red brocade shela; an ornate gold hilt and a red scabbard; a war version with a
+char-aina and the Bhagwa flag; always lit like a deity (back glow, fire, embers).
+
+**What changed in the pipeline:**
+- `maharaj.py`: his own module (exec'd by build_maval.py when the character is maharaj).
+- **2× pixel density** for Maharaj only (336 px render, figure ~290 px), so pearls and zari can exist.
+- **Pattern channel** (green of the ID pass): zari stripes, buttis, trim borders, drawn in Generated
+  coordinates so they fold with the cloth; shade.py paints them gold / trim; lone pixels are dropped.
+- **Two-bone IK** (`ik_arm`): hands placed on targets (the sword hilt, the hip, the flagpole).
+  Guessed joint angles gave a scarecrow.
+- **Hero mode**: pose, settle cloth (and the flag in a wind field) for 40 frames, render hero/front/side.
+- `divine.py`: gold rim light (back-lit edges only), a soft wide aura, a prabhamandal (a soft disc of
+  light behind the head, with a few faint uneven rays; not a thin ring, not a sunburst), embers,
+  and the options board `art_src/preview/maharaj_v2_options.png`.
+
+**Mistakes fixed on the way:** guessed arm angles (scarecrow, then a fist over the belly) → IK;
+scabbard fittings floating; the scabbard colliding with the skirt and tearing a flap; patka ends as thin
+tubes shredded under simulation → flat ribbons, and solidified ribbons exploded (collision distance >
+thickness) → single layer; the flagpole followed the forearm (horizontal) → planted pole; the
+aura read as a uniform yellow outline → wider and softer; the halo read as a European saint's ring → filled
+prabhamandal; a plume like a candle → removed.
+
+**Known weaknesses:** the face is small and dark at full-body size (it needs a close-up for divinity);
+the char-aina reads as a grey box; the flag is small and limp; the zari reads as fine sparkle.
