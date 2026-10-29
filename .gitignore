@@ -1,0 +1,23 @@
+# secrets
+.env
+
+# Godot cache (rebuilt on import)
+.godot/
+
+# macOS
+.DS_Store
+
+# previews: keep only the approved frames (the regression references)
+art_src/preview/*
+!art_src/preview/v*_final_frame.png
+!art_src/preview/v*_final_frame.png.import
+
+# downloaded Wikimedia refs (re-fetchable); keep the user's own refs and feedback
+art_src/refs/set*/
+art_src/refs/*.jpg
+art_src/refs/*.jpg.import
+art_src/refs/list*.txt
+
+# Python
+__pycache__/
+*.pyc
