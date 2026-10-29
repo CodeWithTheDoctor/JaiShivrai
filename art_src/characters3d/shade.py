@@ -77,6 +77,16 @@ def shade(prefix, pal=None, key=(0.55, 0.6, 0.58), rim=None, lit=None, tones=(0.
         nd = pad_d[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
         edge |= alpha & ~na
         behind |= alpha & na & (depth - nd > 0.03)
+    # inner outlines: where another part group is in front (the farther pixel gets the line)
+    import os
+    if os.path.exists(prefix + '_grp.png'):
+        grp = np.rint(load(prefix + '_grp.png')[..., 0] * 64).astype(int)
+        pad_g = np.pad(grp, 1)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            na = pad_a[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
+            nd = pad_d[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
+            ng = pad_g[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
+            behind |= alpha & na & (ng != grp) & (nd < depth - 0.0015)
     line = edge | behind
     for i, m in enumerate(MATS):
         sel = line & (mid == i)

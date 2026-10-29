@@ -50,8 +50,11 @@ def pass_mat(name, idv):
     L(cd.outputs['View Distance'], mr.inputs['Value']); L(mr.outputs['Result'], e_d.inputs[0])
     dif = N('ShaderNodeBsdfDiffuse'); dif.inputs[0].default_value = (1, 1, 1, 1)
     at = N('ShaderNodeAttribute'); at.attribute_type = 'VIEW_LAYER'; at.attribute_name = 'pass_mode'
+    ag = N('ShaderNodeAttribute'); ag.attribute_type = 'OBJECT'; ag.attribute_name = 'grp'
+    gm = N('ShaderNodeMath'); gm.operation = 'DIVIDE'; gm.inputs[1].default_value = 64.0
+    e_g = N('ShaderNodeEmission'); L(ag.outputs['Fac'], gm.inputs[0]); L(gm.outputs[0], e_g.inputs[0])
     cur = e_id.outputs[0]
-    for thr, sh in ((0.5, e_n), (1.5, e_d), (2.5, dif)):
+    for thr, sh in ((0.5, e_n), (1.5, e_d), (2.5, dif), (3.5, e_g)):
         gt = N('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = thr
         L(at.outputs['Fac'], gt.inputs[0])
         mx = N('ShaderNodeMixShader'); L(gt.outputs[0], mx.inputs[0])
@@ -231,13 +234,43 @@ for side, y in (('L', 0.085), ('R', -0.085)):
     legs[side] = (hp, kn, an)
 
 # round dhal (shield) on the back; talwar at the left hip, hilt forward, tip down-back
-part('cyl', 'shield', chest, loc=(-0.12, 0, 0.17), r=0.2, depth=0.03, rot=(0, math.radians(90), 0))
+# domed leather face, brass rim ring, four brass bosses: what makes a dhal read as a dhal
+part('sphere', 'shield', chest, loc=(-0.125, 0, 0.17), scale=(0.045, 0.2, 0.2))
+part('torus', 'boss', chest, loc=(-0.13, 0, 0.17), R=0.195, r=0.014, rot=(0, math.radians(90), 0))
 for dy, dz in ((0.06, 0.06), (-0.06, 0.06), (0.06, -0.06), (-0.06, -0.06)):
-    part('sphere', 'boss', chest, loc=(-0.14, dy, 0.17 + dz), scale=(0.018, 0.018, 0.018))
+    part('sphere', 'boss', chest, loc=(-0.163, dy, 0.17 + dz), scale=(0.024, 0.024, 0.024))
 part('cube', 'steel', pelvis, loc=(-0.06, 0.15, -0.22), scale=(0.022, 0.018, 0.62),
      rot=(0, math.radians(35), 0))                                                     # scabbard
 part('cube', 'boss', pelvis, loc=(0.16, 0.15, 0.05), scale=(0.025, 0.025, 0.1),
      rot=(0, math.radians(35), 0))                                                     # hilt
+
+
+# ---------------------------------------------------------------- part groups (for inner outlines)
+# A line is drawn where one group overlaps another. Facial features share the head's group so the
+# face stays clean; the pheta is its own group so the hat/skin border gets a line.
+def group_of(o):
+    p = o.parent.name if o.parent else ''
+    m = o['mat']
+    if p in ('head', 'neck'):
+        return 'pheta' if m == 'pheta' else 'head'
+    if p in ('chest', 'pelvis'):
+        if m == 'angarkha': return 'torso'
+        if m in ('shield', 'boss') and p == 'chest': return 'shield'
+        if m in ('steel', 'boss'): return 'sword'
+        if m == 'skin': return 'head'
+        return m                                           # sash, dhoti pleats
+    for j in ('shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle'):
+        if p.startswith(j):
+            side = p[-1]
+            seg = {'shoulder': 'upperarm', 'elbow': 'forearm', 'wrist': 'forearm',
+                   'hip': 'thigh', 'knee': 'shin', 'ankle': 'shin'}[j]
+            return seg + side
+    return 'misc'
+
+
+GROUPS = {}
+for o in [o for o in scene.objects if o.type == 'MESH']:
+    o['grp'] = GROUPS.setdefault(group_of(o), len(GROUPS) + 1)
 
 
 # ---------------------------------------------------------------- poses
@@ -286,7 +319,7 @@ def set_walk(f, n=16, root_z=None):
         sgn = 1 if side == 'L' else -1
         # real arm swing: ~15 deg forward, ~25 deg back (Hip curve -8..32 mapped onto -24..+14)
         shoulder = -24 + (h + 20) / 40.0 * 38
-        sh.rotation_euler = (deg(9 * sgn), deg(-shoulder), 0)
+        sh.rotation_euler = (deg(12 * sgn), deg(-shoulder), 0)
         el.rotation_euler = (0, deg(-(12 + 22 * fwd)), 0)        # bends on the forward swing
         wr.rotation_euler = (0, deg(-(4 + 10 * curve(HIP, pct + off - 2 * lag) / 32)), 0)  # hand drags
         sw[side] = h
@@ -387,8 +420,8 @@ def point_sun(cam_dir):
 
 
 def render_passes(tag):
-    for mode, kind in enumerate(('id', 'nrm', 'dep', 'lit', 'litT')):
-        scene['pass_mode'] = min(mode, 3)
+    for mode, kind in ((0, 'id'), (1, 'nrm'), (2, 'dep'), (4, 'grp')):
+        scene['pass_mode'] = mode
         if kind in KEYS:
             point_sun(KEYS[kind])
         scene.render.filepath = os.path.join(OUT, f'{tag}_{kind}.png')
@@ -402,7 +435,7 @@ def add_cloth(ob, pin_above, stiff=6.0, mass=0.15):
     c.quality = 12; c.mass = mass; c.air_damping = 0.4
     c.tension_stiffness = c.compression_stiffness = stiff; c.shear_stiffness = stiff * 0.6
     c.bending_stiffness = 0.15; c.vertex_group_mass = 'pin'
-    m.collision_settings.distance_min = 0.006
+    m.collision_settings.distance_min = 0.012
     m.collision_settings.use_self_collision = False
     return m
 
@@ -412,7 +445,7 @@ def add_colliders():
         if o in (SKIRT, SASH_END) or o['mat'] in ('pheta', 'hair', 'boss', 'steel'):
             continue
         o.modifiers.new('col', 'COLLISION')
-        o.collision.thickness_outer = 0.006
+        o.collision.thickness_outer = 0.02 if o.parent and o.parent.name.startswith(('elbow', 'wrist')) else 0.008
         o.collision.damping = 0.8
 
 

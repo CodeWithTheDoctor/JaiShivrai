@@ -160,3 +160,18 @@ basic shadows are good enough."**
 iPad. Small faces don't hurt engagement (Blasphemous, Hyper Light Drifter, Alto), but *noisy* faces
 do. So: clean simplified faces in body shots, and emotional beats (Maharaj, the commander's smile in
 T4) as close-ups drawn at a much larger size. **Platform note:** the game may be played on an iPad.
+
+## v6 (session 2): borders between parts, a readable shield, the hand clear of the skirt
+
+The user on v5: "the borders of the character's arm… need more contrast… the sleeve is fading into
+the rest of the shirt", the pheta-to-skin "fade is too gradual… needs more bordery stuff", the hand
+still seems to clip through the skirt, and the shield "looks like a bag now".
+- **Inner outlines by part group:** a 4th pass renders each object's group (`grp` custom property,
+  read by an Attribute node of type OBJECT). shade.py draws a line on the farther pixel wherever a
+  different group is in front: sleeve over shirt, pheta over skin, arm over sash. Facial features share
+  the head's group, so the face stays clean.
+- **Shield:** a domed leather face, a brass rim ring and four larger brass bosses. Reads as a dhal
+  from behind; the brass rim shows edge-on in the walk view.
+- **Hand vs skirt:** the arms hang 12 deg outward (was 9), forearm and hand colliders are thicker
+  (2 cm) and the cloth keeps a 1.2 cm collision distance.
+- The lit passes are no longer rendered (characters use simple shading).
