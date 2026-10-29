@@ -132,14 +132,15 @@ head = joint('head', neck, (0.0, 0, 0.08))
 
 # torso: angarkha over a lean V-shaped chest; skirt flares with folds to the upper thigh
 tube('angarkha', chest, [(0.42, 0.05, 0.075, 0.01), (0.395, 0.085, 0.16, 0.01), (0.34, 0.105, 0.185, 0.012),
-                         (0.24, 0.112, 0.168, 0.015), (0.12, 0.097, 0.146, 0.008), (0.0, 0.09, 0.136)])
-tube('angarkha', pelvis, [(0.06, 0.092, 0.138), (-0.04, 0.112, 0.158), (-0.13, 0.152, 0.182),
-                          (-0.22, 0.19, 0.208)], pleats=9, amp=0.05)
+                         (0.24, 0.112, 0.168, 0.015), (0.12, 0.097, 0.146, 0.008), (0.0, 0.09, 0.136),
+                         (-0.12, 0.09, 0.136)])
+tube('angarkha', pelvis, [(0.11, 0.092, 0.138), (-0.04, 0.112, 0.158), (-0.13, 0.152, 0.182),
+                          (-0.25, 0.195, 0.212)], pleats=9, amp=0.05)
 tube('sash', pelvis, [(0.085, 0.098, 0.146), (0.05, 0.104, 0.153), (0.015, 0.1, 0.149)], pleats=11, amp=0.04)
 tube('sash', pelvis, [(0.02, 0.018, 0.03), (-0.1, 0.016, 0.038), (-0.2, 0.014, 0.045)],
      pleats=4, amp=0.3, loc=(0.075, 0.075, 0))                                           # sash end
-tube('dhoti', pelvis, [(-0.2, 0.02, 0.045), (-0.32, 0.025, 0.06), (-0.46, 0.03, 0.075)],
-     pleats=5, amp=0.3, loc=(0.075, 0, 0))                                               # front pleats (kaccha)
+tube('dhoti', pelvis, [(-0.25, 0.02, 0.045), (-0.35, 0.025, 0.06), (-0.47, 0.03, 0.075)],
+     pleats=5, amp=0.3, loc=(0.06, 0, 0))                                               # front pleats (kaccha)
 tube('skin', neck, [(0.1, 0.045, 0.048), (0.0, 0.05, 0.055), (-0.04, 0.055, 0.06)])
 
 # head: skull, jaw, nose, ears, eyes, brows, thick moustache, pheta with wraps and tail
@@ -164,24 +165,28 @@ for i, (z, rr) in enumerate([(0.165, 0.103), (0.195, 0.106), (0.225, 0.096)]):
 part('cube', 'pheta', head, loc=(-0.11, 0, 0.06), scale=(0.02, 0.05, 0.16),
      rot=(0, math.radians(-12), 0))                                                    # shemla tail
 
-# arms: loose sleeve to the elbow, bare forearm, hand with thumb
+# arms: deltoid cap, loose bell sleeve to the elbow, muscled forearm, flat relaxed hand
 arms = {}
-for side, y in (('L', 0.17), ('R', -0.17)):
-    sh = joint('shoulder_' + side, chest, (0, y, 0.35))
-    part('sphere', 'angarkha', sh, scale=(0.055, 0.055, 0.055))
-    tube('angarkha', sh, [(0.0, 0.056, 0.056), (-0.15, 0.054, 0.05), (-0.29, 0.05, 0.046)], pleats=5, amp=0.08)
-    el = joint('elbow_' + side, sh, (0, 0, -0.29))
-    tube('skin', el, [(0.0, 0.038, 0.037), (-0.07, 0.04, 0.036), (-0.2, 0.03, 0.028), (-0.25, 0.027, 0.024)])
-    part('sphere', 'skin', el, loc=(0.008, 0, -0.29), scale=(0.03, 0.022, 0.052))     # hand
-    part('sphere', 'skin', el, loc=(0.03, 0.012 if side == 'L' else -0.012, -0.27),
-         scale=(0.012, 0.012, 0.03))                                                   # thumb
-    arms[side] = (sh, el)
+for side, y in (('L', 0.168), ('R', -0.168)):
+    sgn = 1 if side == 'L' else -1
+    sh = joint('shoulder_' + side, chest, (0, y, 0.345))
+    part('sphere', 'angarkha', sh, loc=(0, 0.005 * sgn, -0.01), scale=(0.058, 0.055, 0.06))
+    tube('angarkha', sh, [(0.0, 0.052, 0.05), (-0.1, 0.05, 0.046), (-0.2, 0.054, 0.05),
+                          (-0.27, 0.064, 0.058), (-0.29, 0.066, 0.06)], pleats=4, amp=0.12)
+    el = joint('elbow_' + side, sh, (0, 0, -0.28))
+    tube('skin', el, [(0.0, 0.036, 0.034), (-0.05, 0.042, 0.037), (-0.12, 0.036, 0.032),
+                      (-0.2, 0.026, 0.024), (-0.235, 0.024, 0.022)])
+    wr = joint('wrist_' + side, el, (0, 0, -0.235))
+    part('sphere', 'skin', wr, loc=(0.004, 0, -0.045), scale=(0.034, 0.016, 0.052))    # palm+fingers
+    part('sphere', 'skin', wr, loc=(0.028, 0.01 * sgn, -0.028), scale=(0.011, 0.011, 0.028),
+         rot=(0, math.radians(-20), 0))                                                # thumb
+    arms[side] = (sh, el, wr)
 
 # legs: dhoti (baggy, folded, just past the knee) + bare calves and feet
 legs, feet = {}, []
 for side, y in (('L', 0.085), ('R', -0.085)):
     hp = joint('hip_' + side, pelvis, (0, y, -0.06))
-    tube('dhoti', hp, [(-0.11, 0.094, 0.094), (-0.2, 0.106, 0.102), (-0.36, 0.094, 0.09), (-0.49, 0.078, 0.075),
+    tube('dhoti', hp, [(-0.17, 0.084, 0.084), (-0.23, 0.104, 0.1), (-0.36, 0.094, 0.09), (-0.49, 0.078, 0.075),
                        (-0.52, 0.07, 0.068)], pleats=7, amp=0.11)
     kn = joint('knee_' + side, hp, (0, 0, -0.44))
     tube('skin', kn, [(0.0, 0.052, 0.05), (-0.09, 0.06, 0.052, -0.01), (-0.22, 0.044, 0.042),
@@ -204,37 +209,78 @@ part('cube', 'boss', pelvis, loc=(0.16, 0.15, 0.05), scale=(0.025, 0.025, 0.1),
 # ---------------------------------------------------------------- poses
 def deg(a): return math.radians(a)
 
-def bump(x, c, w):
-    """smooth periodic bump centred at phase c (radians), width w"""
-    d = (x - c + math.pi) % (2 * math.pi) - math.pi
-    return math.exp(-(d / w) ** 2)
+# Normal walking, sagittal joint angles vs % of the gait cycle (0 = heel strike), after the
+# standard clinical curves (Winter / Perry): hip flexion +, knee flexion +, ankle dorsiflexion +.
+HIP = [(0, 30), (10, 28), (30, 12), (50, -8), (62, -2), (75, 20), (88, 32), (100, 30)]
+KNEE = [(0, 5), (15, 18), (40, 4), (50, 8), (62, 40), (72, 60), (85, 35), (95, 6), (100, 5)]
+ANKLE = [(0, 0), (8, -6), (30, 5), (45, 10), (55, 2), (62, -18), (72, -5), (85, 2), (100, 0)]
 
 
-def leg_pose(ph):
-    """thigh, knee, ankle angles (deg) for gait phase ph; 0 = heel strike with this leg forward.
-    Negative thigh = forward (figure faces +X)."""
-    thigh = -21 * math.cos(ph + 0.5) + 3                # hip flexion leads the swing
-    knee = 5 + 12 * bump(ph, 0.5, 0.45) + 42 * bump(ph, 4.4, 0.6)      # loading + mid-swing flexion
-    ankle = -(thigh + knee) + 22 * bump(ph, 3.4, 0.4) - 10 * bump(ph, 5.9, 0.4)  # flat foot, push-off, toe-up before strike
+def curve(keys, pct):
+    """periodic Catmull-Rom through (percent, value) keys"""
+    pct %= 100
+    xs = [k[0] for k in keys[:-1]]; vs = [k[1] for k in keys[:-1]]; n = len(xs)
+    i = max(j for j in range(n) if xs[j] <= pct)
+    x0, x1 = xs[i], xs[(i + 1) % n] + (100 if i + 1 >= n else 0)
+    t = (pct - x0) / (x1 - x0)
+    p0, p1, p2, p3 = vs[(i - 1) % n], vs[i], vs[(i + 1) % n], vs[(i + 2) % n]
+    return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                  + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3)
+
+
+def leg_pose(pct, amp=0.85):
+    hip = curve(HIP, pct) - 10                      # thigh angle vs vertical (pelvis tilts ~10 deg)
+    thigh = -amp * hip                              # rig: negative = forward
+    knee = amp * curve(KNEE, pct)
+    ankle = -curve(ANKLE, pct)                      # rig: negative = toes up
     return thigh, knee, ankle
 
 
-def set_walk(f, n=12):
-    ph = 2 * math.pi * f / n
-    for side, off in (('L', 0.0), ('R', math.pi)):
-        t, k, a = leg_pose(ph + off)
+def set_walk(f, n=16, root_z=None):
+    pct = 100.0 * f / n
+    sw = {}
+    for side, off in (('L', 0.0), ('R', 50.0)):
+        t, k, a = leg_pose(pct + off)
         legs[side][0].rotation_euler = (0, deg(t), 0)
         legs[side][1].rotation_euler = (0, deg(k), 0)
         legs[side][2].rotation_euler = (0, deg(a), 0)
-    sw = math.cos(ph)                                   # +1 when the left leg is forward
-    arms['L'][0].rotation_euler = (deg(-5), deg(20 * sw), 0)
-    arms['R'][0].rotation_euler = (deg(5), deg(-20 * sw), 0)
-    arms['L'][1].rotation_euler = (0, deg(-14 - 10 * max(-sw, 0)), 0)
-    arms['R'][1].rotation_euler = (0, deg(-14 - 10 * max(sw, 0)), 0)
-    pelvis.rotation_euler = (deg(2.5 * math.sin(ph)), 0, deg(7 * sw))
-    chest.rotation_euler = (deg(-2 * math.sin(ph)), deg(-5), deg(-11 * sw))
-    head.rotation_euler = (0, deg(3), deg(5 * sw))
-    plant()
+    for side, off in (('L', 50.0), ('R', 0.0)):    # each arm swings with the OPPOSITE leg
+        lag = 7.0                                  # the arm trails the body (follow-through)
+        h = curve(HIP, pct + off - lag) - 12       # -20..+20, forward when the opposite leg is
+        fwd = max(h, 0) / 20.0
+        sh, el, wr = arms[side]
+        sgn = 1 if side == 'L' else -1
+        sh.rotation_euler = (deg(-4 * sgn), deg(-0.6 * h), 0)
+        el.rotation_euler = (0, deg(-(12 + 22 * fwd)), 0)        # bends on the forward swing
+        wr.rotation_euler = (0, deg(-(4 + 10 * curve(HIP, pct + off - 2 * lag) / 32)), 0)  # hand drags
+        sw[side] = h
+    ph = 2 * math.pi * pct / 100
+    pelvis.rotation_euler = (deg(-3 * math.sin(ph)), 0, deg(4 * math.cos(ph)))   # list + twist
+    chest.rotation_euler = (deg(2 * math.sin(ph)), deg(-4), deg(-5 * math.cos(ph)))
+    head.rotation_euler = (deg(-1 * math.sin(ph)), deg(3), deg(2 * math.cos(ph)))
+    if root_z is None:
+        plant()
+    else:
+        root.location.z = root_z
+        bpy.context.view_layer.update()
+
+
+def smooth_bob(n=16):
+    """Planting each frame makes the root jump (the lowest point hops heel <-> toe).
+    Plant every frame once, then keep only the step-rate harmonics: one smooth rise and fall per step."""
+    raw = []
+    for f in range(n):
+        set_walk(f, n)
+        raw.append(root.location.z)
+    import cmath
+    out = []
+    for f in range(n):
+        z = 0.0
+        for h in (0, 2, 4):                        # mean, step frequency, its first overtone
+            c = sum(raw[j] * cmath.exp(-2j * math.pi * h * j / n) for j in range(n)) / n
+            z += (c * cmath.exp(2j * math.pi * h * f / n) * (1 if h == 0 else 2)).real
+        out.append(z)
+    return out
 
 
 def plant():
@@ -252,6 +298,7 @@ def set_stand():
         legs[s][1].rotation_euler = (0, deg(4), 0)
         arms[s][0].rotation_euler = (deg(-6 * sgn), deg(4), 0)
         arms[s][1].rotation_euler = (0, deg(-14), 0)
+        arms[s][2].rotation_euler = (0, deg(-6), 0)
     chest.rotation_euler = (0, deg(-3), 0)
     plant()
 
@@ -295,7 +342,7 @@ sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))
 scene.collection.objects.link(sun); sun.data.angle = 0.0; sun.data.energy = 1.0
 world = bpy.data.worlds.new('w'); scene.world = world; world.use_nodes = True
 world.node_tree.nodes['Background'].inputs[1].default_value = 0.0
-KEYS = {'lit': (0.55, 0.6, 0.58), 'litT': (-0.7, -0.05, 0.7)}    # camera-space light directions
+KEYS = {'lit': (0.62, 0.38, 0.69), 'litT': (-0.7, -0.05, 0.7)}    # camera-space light directions
 
 
 def point_sun(cam_dir):
@@ -314,9 +361,10 @@ def render_passes(tag):
 
 
 if MODE == 'walk':
-    aim(-58, 6)                  # 3/4 front view from the figure's right, slightly low
-    for f in range(12):
-        set_walk(f)
+    aim(-68, 5)                  # 3/4 front view from the figure's right, slightly low
+    zs = smooth_bob(16)
+    for f in range(16):
+        set_walk(f, 16, zs[f])
         render_passes(f'walk{f:02d}')
 elif MODE == 'turn':
     set_stand()

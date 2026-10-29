@@ -105,3 +105,21 @@ light, speckle cleanup, silhouette and depth-step outlines, `relight()` for torc
 
 Remaining: a thin white notch at the hem mid-stride (reads as the angarkha's side slit); torchlit
 whites go flat peach (the relight needs work); faces are small and dark at this size; the arms are thin.
+
+## Proof of concept v3 (session 2): fixes for the user's v2 feedback
+
+The user on v2: "jittery… bobbing up and down", the arms and legs move "weird", the arms look
+"cylindrical", the face isn't visible, and "the torso seems to be flying above the waist… a gap".
+- **Bob:** v2 re-planted the lowest foot vertex every frame, so the root hopped as the lowest point
+  switched between heel and toe. v3 plants once per frame, then keeps only the step-rate harmonics
+  (`smooth_bob`). Measured: the head moves 0–1 px per frame, 2 px total; the feet stay within 1 px of the ground.
+- **Legs:** driven by normative clinical gait curves (sagittal hip/knee/ankle vs % of cycle,
+  Winter/Perry shape: hip +30 at heel strike, knee 60 mid-swing, ankle -18 at toe-off), scaled 0.85.
+- **Arms:** a deltoid cap, a bell sleeve with folds, a muscled forearm, a wrist joint, a flat hand
+  and thumb. Each arm swings opposite its leg, trailing 7% of the cycle; the elbow bends on the
+  forward swing; the hand drags behind.
+- **Torso gap:** the chest shape now overlaps down into the sash.
+- **Face:** the key light is lower and further forward, so the pheta no longer shadows the face; the camera is more side-on (-68 deg).
+- **Frames:** 16 per stride at 12 fps (about 1.3 s, a measured walk).
+- **Hem notch:** found by a debug render (colour each cloth piece by its joint): the near thigh's
+  dhoti tube rose through the skirt. The tube now starts lower and narrower.

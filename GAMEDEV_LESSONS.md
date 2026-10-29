@@ -190,7 +190,22 @@ Lessons from two projects. Intentionally incomplete - add to it as new lessons c
 - **Pillow fonts:** set `ImageDraw.fontmode = "1"` for aliased (pixel-crisp) text;
   variable fonts via `font.set_variation_by_axes([900])`.
 
-## 10. Not learned yet (open questions)
+## 10. 3D-to-pixel characters (session 2)
+
+- **Pipeline:** jointed figure built by code in Blender, rendered with no anti-aliasing (Cycles, 1
+  sample, filter 0.01, emission materials) as raw passes: material ID, camera-space normal, depth,
+  and a lit pass with real cast shadows (sun angle 0 is noise-free at 1 sample). numpy then does the
+  look: palette ramps, rim light, speckle cleanup, silhouette and depth-step outlines. Relighting is
+  a palette re-tint, not a re-render.
+- **Don't snap the root to the lowest foot vertex every frame.** The lowest point hops heel/toe and
+  the body jitters. Plant, then low-pass to the step-rate harmonics.
+- **Don't invent gait angles.** Use normative clinical gait curves; invented ones read as "stupid".
+- **Overlap rigid pieces generously** (torso into sash, dhoti tops deep inside the skirt). Twist and
+  swing open gaps or poke cloth through.
+- **Measure, don't eyeball:** per-frame head-top and foot-bottom pixel rows; a debug render that
+  colours each piece by its joint finds clipping in one shot.
+
+## 11. Not learned yet (open questions)
 
 - Audio: music, SFX, footsteps synced to the walk frames.
 - Enemies, combat, hit and death feedback, respawn.
