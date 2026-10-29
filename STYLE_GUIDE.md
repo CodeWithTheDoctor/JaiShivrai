@@ -94,7 +94,11 @@ The user's verdict on v6: "drastically better". The look and the rules that got 
 - **Relighting** is a palette re-tint (`relight()`, `TORCH`): night shadows go deep blue-violet, and
   whites go warm cream on the lit side and cool blue in shadow, never flat peach.
 - **Gameplay** (if the game has any): the user's Messenger style (style C, black outline).
-- **Maharaj:** the **film look** (saffron), not the white jama of the period portraits.
+- **Maharaj:** the **film look**, look 1 "darbar": ivory zari angarkha, saffron-gold **jire-top** (a tall
+  cone of spiral wraps leaning back, a knot at the back of the top, a sarpech and plume, pearl swags),
+  saffron patka, a red shela over the left shoulder, layered malas with a sun pendant. **A warrior's build**
+  (broad, barrel-chested). Rendered at **2× pixel density**: he is the most detailed figure in the game.
+  **No glow, aura or halo**: his divinity comes from posture, bearing, the way he walks and speaks.
 
 ## Typography
 

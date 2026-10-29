@@ -241,3 +241,32 @@ prabhamandal; a plume like a candle → removed.
 
 **Known weaknesses:** the face is small and dark at full-body size (it needs a close-up for divinity);
 the char-aina reads as a grey box; the flag is small and limp; the zari reads as fine sparkle.
+
+## Maharaj v3 (session 2): the user's decisions on v2
+
+The user: "None of the jiretops look like Shivaji Maharaj's jiretop" (refs `art_src/refs/inspo_film/jiretop_inspo_10-12`).
+"All of them look too skinny. This man was a warrior, mate." "I like look 1. But the shela hasn't been
+put around him accurately." "Divine wise, no need for B and C. A is fine. **The divinity should be
+through posture, looks, the way he walks, the way he talks and commands respect.**"
+
+**Decisions:** look 1 (darbar: ivory zari angarkha, saffron-gold jire-top, saffron patka, red shela).
+**No glow, aura or halo effects on him.** Divinity comes from bearing, stance, gait and voice.
+
+**Jire-top facts (refs 10–12):** a tall CONE of spiral wraps that LEANS BACK, each wrap smaller than the
+one below; gold zari bands run diagonally across the wraps; a gathered fabric knot sticks out at the
+back of the top; a jewelled sarpech (ruby) low on the front with a plume rising from it; pearl strings
+swagged across the front; a tassel and plume at the back (ref 12). v2's round domes were wrong.
+
+**Changes in v3:**
+- **Warrior build:** a broad barrel chest (`MH_TORSO`), shoulders 0.205 (Maval 0.168), arms ×1.3,
+  neck ×1.3, thick thighs and calves, a wider waist and hips. The head keeps its size, so he stands ~8 heads.
+- **Jire-top:** a core cone plus 8 stacked, narrowing spiral wraps on a joint tilted back 14°, the
+  knot and fan at the back of the top, a gold tassel, the sarpech with ruby, a 5-feather plume, and two
+  pearl swags.
+- **Shela:** a flat cloth draped over the LEFT shoulder (front panel down the chest, back panel down
+  the back), pinned on the shoulder top, simulated so it settles over the body (hero and turn modes).
+- **Chandrakor:** a slim crescent arc of tiny beads (a torus read as a red blob next to the eye).
+- Previews: `art_src/preview/maharaj_v3_hero.png`, `maharaj_v3_turnaround.png`.
+
+**Next for Maharaj:** a regal walk and idle (upright, measured, the left hand on the hilt), a close-up
+bust for emotional beats; the shela still hangs a little stiff; the pearl swags read a bit busy.

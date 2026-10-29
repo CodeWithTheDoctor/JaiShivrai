@@ -14,17 +14,22 @@ LOOK: darbar (ivory + saffron, shela) | raja (ivory + red) | rann (war: char-ain
 """
 import math, bmesh
 FLAG_POLE = (0.02, -0.4, 0.17)        # pole centre, pelvis space (bottom at the ground)
+SHELA = None
+# A warrior's torso: broad shoulders, a barrel chest, a thick waist (the Maval frame was far too lean)
+MH_TORSO = [(0.42, 0.068, 0.095, 0.01), (0.395, 0.11, 0.205, 0.012), (0.34, 0.135, 0.228, 0.018),
+            (0.24, 0.142, 0.21, 0.024), (0.12, 0.125, 0.185, 0.014), (0.0, 0.116, 0.17),
+            (-0.12, 0.116, 0.17)]
 
 
 def mh_skirt(pelvis):
-    sk = tube('jama', pelvis, [(0.11, 0.094, 0.14), (0.04, 0.1, 0.148), (-0.04, 0.12, 0.162),
-                               (-0.13, 0.142, 0.178), (-0.23, 0.17, 0.2), (-0.34, 0.195, 0.222),
-                               (-0.45, 0.22, 0.242), (-0.56, 0.24, 0.258), (-0.66, 0.255, 0.27)],
+    sk = tube('jama', pelvis, [(0.11, 0.118, 0.172), (0.04, 0.124, 0.18), (-0.04, 0.14, 0.192),
+                               (-0.13, 0.162, 0.208), (-0.23, 0.19, 0.228), (-0.34, 0.215, 0.248),
+                               (-0.45, 0.24, 0.266), (-0.56, 0.26, 0.282), (-0.66, 0.275, 0.294)],
               seg=56, pleats=15, amp=0.09, cap=False)
     # a wide patka, wrapped in two layers
-    tube('sash', pelvis, [(0.13, 0.098, 0.148), (0.09, 0.11, 0.16), (0.04, 0.112, 0.162),
-                          (-0.01, 0.108, 0.158), (-0.04, 0.1, 0.15)], pleats=15, amp=0.05)
-    ends = [ribbon(pelvis, (0.112, dy, 0.0), 0.075, 0.44) for dy in (0.1, 0.045)]
+    tube('sash', pelvis, [(0.14, 0.122, 0.178), (0.1, 0.134, 0.19), (0.04, 0.136, 0.192),
+                          (-0.01, 0.132, 0.188), (-0.045, 0.124, 0.18)], pleats=15, amp=0.05)
+    ends = [ribbon(pelvis, (0.137, dy, 0.0), 0.08, 0.44) for dy in (0.115, 0.055)]
     return sk, ends
 
 
@@ -71,35 +76,57 @@ def mh_head(head):
                  rot=(math.radians(90), 0, 0)); h['g'] = 'jewel'
         p = part('sphere', 'pearl', head, loc=(0.0, 0.092 * y, 0.02), scale=(0.011, 0.011, 0.013)); p['g'] = 'jewel'
     # chandrakor: a bold red crescent on the forehead
-    t = part('torus', 'tilak', head, loc=(0.097, 0, 0.152), R=0.014, r=0.0055,
-             rot=(0, math.radians(90), 0), scale=(1, 1, 0.75)); t['g'] = 'head'
-    # the pagdi: a big crown, five crossing wrapped bands, a flattened top
-    part('sphere', 'pheta', head, loc=(-0.01, 0, 0.225), scale=(0.135, 0.125, 0.115),
-         rot=(0, math.radians(-8), 0))
-    part('sphere', 'pheta', head, loc=(-0.02, 0, 0.29), scale=(0.115, 0.108, 0.05))
-    for i, (z, rr, ty, tx) in enumerate([(0.168, 0.118, -16, 4), (0.188, 0.13, 12, -5), (0.218, 0.134, -10, 6),
-                                         (0.25, 0.128, 15, -4), (0.278, 0.112, -6, 3)]):
-        w = part('torus', 'pheta', head, loc=(0.006, 0, z), R=rr, r=0.026,
-                 rot=(math.radians(tx), math.radians(ty), 0))
+    for k in range(7):                                    # a slim crescent: an arc of tiny beads, tips up
+        a = math.radians(-60 + 20 * k)
+        t = part('sphere', 'tilak', head, loc=(0.097, 0.012 * math.sin(a), 0.147 + 0.006 * (1 - math.cos(a)) * 2.2),
+                 scale=(0.003, 0.0034, 0.0034)); t['g'] = 'head'
+    # THE JIRE-TOP (user refs 10-12): a tall cone of spiral wraps leaning BACK, each wrap smaller than the
+    # one below, gold zari bands running diagonally across them; a gathered fabric knot sticking out at
+    # the back of the top; a jewelled sarpech with a plume at the front; pearl strings swagged across.
+    jt = joint('jiretop', head, (0.0, 0, 0.165))
+    jt.rotation_euler = (0, math.radians(-14), 0)                      # the whole cone leans back
+    part('cone', 'pheta', jt, loc=(0.0, 0, 0.12), r1=0.118, r2=0.035, depth=0.24)   # core (no gaps)
+    for i in range(8):                                                  # spiral wraps, stacked and narrowing
+        z = 0.012 + i * 0.03
+        R = 0.122 - i * 0.0115
+        w = part('torus', 'pheta', jt, loc=(-0.004 * i, 0, z), R=R, r=0.026 - 0.0012 * i,
+                 rot=(math.radians(6 if i % 2 else -6), math.radians(10 if i % 2 else -4), 0))
         w['soft'] = 1
-    # red turra fan and a gold tassel at the back
-    tu = part('cone', 'shela', head, loc=(-0.11, 0.07, 0.29), r1=0.06, r2=0.006, depth=0.13,
-              rot=(math.radians(-20), math.radians(-35), 0), scale=(1, 0.35, 1)); tu['g'] = 'turra'
-    ta = part('cyl', 'boss', head, loc=(-0.13, 0.08, 0.15), r=0.009, depth=0.13); ta['g'] = 'tassel'
-    tb = part('cone', 'boss', head, loc=(-0.13, 0.08, 0.075), r1=0.02, r2=0.008, depth=0.04); tb['g'] = 'tassel'
-    # sarpech: a jewelled gold ornament at the front, a ruby, a swept-back kalgi
-    sp = part('sphere', 'boss', head, loc=(0.122, 0, 0.235), scale=(0.014, 0.026, 0.034)); sp['g'] = 'jewel'
-    rb = part('sphere', 'tilak', head, loc=(0.134, 0, 0.235), scale=(0.008, 0.012, 0.012)); rb['g'] = 'jewel'
+    # the gathered knot at the back of the top: a short neck and a fan of fabric pointing back
+    kn = part('sphere', 'pheta', jt, loc=(-0.03, 0, 0.265), scale=(0.03, 0.03, 0.028)); kn['g'] = 'knot'
+    fan = part('cone', 'pheta', jt, loc=(-0.085, 0, 0.285), r1=0.052, r2=0.01, depth=0.09,
+               rot=(0, math.radians(-100), 0), scale=(1, 0.75, 1)); fan['g'] = 'knot'
+    # a gold tassel hanging from the knot (ref 12)
+    ta = part('cyl', 'boss', jt, loc=(-0.1, 0.0, 0.2), r=0.008, depth=0.11); ta['g'] = 'tassel'
+    tb = part('cone', 'boss', jt, loc=(-0.1, 0.0, 0.135), r1=0.02, r2=0.008, depth=0.04); tb['g'] = 'tassel'
+    # sarpech: a gold leaf-shaped ornament with a ruby, low on the front of the cone
+    sp = part('sphere', 'boss', jt, loc=(0.125, 0, 0.075), scale=(0.012, 0.034, 0.046)); sp['g'] = 'jewel'
+    rb = part('sphere', 'tilak', jt, loc=(0.134, 0, 0.072), scale=(0.008, 0.016, 0.018)); rb['g'] = 'jewel'
+    # a plume of white feathers rising from the sarpech, fanning back
+    for k in range(5):
+        f = part('cone', 'pearl', jt, loc=(0.11 - 0.008 * k, (k - 2) * 0.012, 0.15),
+                 r1=0.005, r2=0.0015, depth=0.11,
+                 rot=(math.radians((k - 2) * 9), math.radians(-18 - 6 * k), 0)); f['g'] = 'plume'
+    # pearl strings swagged across the front, from the sarpech round to the sides
+    for strand, sag in ((0, 0.035), (1, 0.06)):
+        for side in (1, -1):
+            for k in range(14):
+                t = k / 13
+                ang = side * t * math.radians(80)
+                rr = 0.128 - 0.004 * strand
+                pz = 0.085 - sag * math.sin(math.pi * t) * 0.9 - 0.012 * strand
+                pe = part('sphere', 'pearl', jt, loc=(rr * math.cos(ang) + 0.004, rr * math.sin(ang), pz),
+                          scale=(0.0062, 0.0062, 0.0062)); pe['g'] = 'pearls'
 
 
-def mala(chest, z_bottom, width, bead_r, mat, n, sun=False, front_x=0.14):
+def mala(chest, z_bottom, width, bead_r, mat, n, sun=False, front_x=0.196):
     """One necklace strand: beads on a U from the back of the neck down the chest."""
     for k in range(n + 1):
         t = k / n
-        y = 0.075 * width * math.cos(math.pi * t)
+        y = 0.09 * width * math.cos(math.pi * t)
         s = math.sin(math.pi * t)
         z = 0.405 - (0.405 - z_bottom) * s
-        x = 0.035 + (front_x - 0.035) * (s ** 0.45)
+        x = 0.045 + (front_x - 0.045) * (s ** 0.45)
         b = part('sphere', mat, chest, loc=(x, y, z), scale=(bead_r, bead_r, bead_r * (1.5 if mat == 'kavdi' else 1)))
         b['g'] = 'mala'
     if sun:                                             # the Surya pendant: a disc with short rays
@@ -122,15 +149,15 @@ def mh_jewels(chest):
 
 
 def mh_forearm(el):
-    tube('jama', el, [(0.02, 0.05, 0.048), (-0.08, 0.046, 0.043), (-0.17, 0.038, 0.035),
-                      (-0.225, 0.034, 0.031), (-0.235, 0.034, 0.031)], pleats=5, amp=0.1)
-    k = part('torus', 'boss', el, loc=(0, 0, -0.228), R=0.034, r=0.007); k['g'] = 'kada'   # gold kada
+    tube('jama', el, [(0.02, 0.064, 0.06), (-0.08, 0.06, 0.055), (-0.17, 0.05, 0.045),
+                      (-0.225, 0.044, 0.04), (-0.235, 0.044, 0.04)], pleats=5, amp=0.1)
+    k = part('torus', 'boss', el, loc=(0, 0, -0.228), R=0.044, r=0.008); k['g'] = 'kada'   # gold kada
 
 
 def mh_leg(side, hp, feet):
-    tube('churi', hp, [(-0.1, 0.085, 0.085), (-0.25, 0.075, 0.072), (-0.44, 0.055, 0.052)])
+    tube('churi', hp, [(-0.1, 0.105, 0.105), (-0.25, 0.092, 0.088), (-0.44, 0.066, 0.062)])
     kn = joint('knee_' + side, hp, (0, 0, -0.44))
-    tube('churi', kn, [(0.02, 0.054, 0.052), (-0.1, 0.056, 0.05, -0.008), (-0.25, 0.042, 0.04),
+    tube('churi', kn, [(0.02, 0.064, 0.062), (-0.1, 0.068, 0.06, -0.01), (-0.25, 0.05, 0.048),
                        (-0.36, 0.038, 0.036), (-0.42, 0.04, 0.038)], pleats=7, amp=0.14)
     an = joint('ankle_' + side, kn, (0, 0, -0.42))
     feet.append(part('sphere', 'shela', an, loc=(0.06, 0, -0.028), scale=(0.12, 0.046, 0.036)))
@@ -155,9 +182,34 @@ def mh_sword(pelvis):
 
 
 def mh_shela(chest):
-    """Red brocade shela across the chest, over the left shoulder to the right hip."""
-    s = part('torus', 'shela', chest, loc=(-0.005, 0.0, 0.2), R=0.165, r=0.026,
-             rot=(math.radians(38), 0, 0), scale=(0.8, 1, 1)); s['g'] = 'shela'
+    """A red brocade shela draped over the LEFT shoulder: it lies across the shoulder top and falls down
+    the chest in front and down the back. Built as a flat cloth draped along that path, pinned on the
+    shoulder, and simulated (see hero mode) so it settles over the body."""
+    global SHELA
+    path = [(0.182, -0.02), (0.19, 0.12), (0.182, 0.26), (0.13, 0.4), (0.04, 0.47), (-0.05, 0.47),
+            (-0.14, 0.39), (-0.18, 0.24), (-0.185, 0.08), (-0.18, -0.06)]      # (x, z) over the shoulder
+    ys = [0.07 + 0.17 * j / 6 for j in range(7)]                               # across: neck -> arm
+    me = bpy.data.meshes.new('shela'); bm = bmesh.new(); vs = {}
+    # resample the path densely so the cloth has enough vertices to drape
+    pts = []
+    for (x0, z0), (x1, z1) in zip(path, path[1:]):
+        for k in range(4):
+            t = k / 4; pts.append((x0 + (x1 - x0) * t, z0 + (z1 - z0) * t))
+    pts.append(path[-1])
+    for i, (x, z) in enumerate(pts):
+        for j, y in enumerate(ys):
+            vs[i, j] = bm.verts.new((x, y, z))
+    for i in range(len(pts) - 1):
+        for j in range(len(ys) - 1):
+            bm.faces.new([vs[i, j], vs[i + 1, j], vs[i + 1, j + 1], vs[i, j + 1]])
+    bm.to_mesh(me); bm.free(); me.shade_smooth()
+    ob = bpy.data.objects.new('shela', me); scene.collection.objects.link(ob)
+    ob.parent = chest
+    me.materials.append(ID_MATS['shela']); ob['mat'] = 'shela'; ob['g'] = 'shela'
+    vg = ob.vertex_groups.new(name='pin')
+    vg.add([v.index for v in me.vertices if v.co.z > 0.43], 1.0, 'REPLACE')   # held on the shoulder top
+    SHELA = ob
+    return ob
 
 
 def mh_armor(chest):

@@ -214,7 +214,7 @@ head = joint('head', neck, (0.0, 0, 0.08))
 
 COAT = 'jama' if MH else 'angarkha'
 # torso: angarkha over a lean V-shaped chest; skirt flares with folds to the upper thigh
-TORSO = tube(COAT, chest, [(0.42, 0.05, 0.075, 0.01), (0.395, 0.085, 0.16, 0.01), (0.34, 0.105, 0.185, 0.012),
+TORSO = tube(COAT, chest, MH_TORSO if MH else [(0.42, 0.05, 0.075, 0.01), (0.395, 0.085, 0.16, 0.01), (0.34, 0.105, 0.185, 0.012),
                          (0.24, 0.112, 0.168, 0.015), (0.12, 0.097, 0.146, 0.008), (0.0, 0.09, 0.136),
                          (-0.12, 0.09, 0.136)])
 if MH:
@@ -232,7 +232,8 @@ else:
     tube('dhoti', pelvis, [(-0.25, 0.02, 0.045), (-0.35, 0.025, 0.06), (-0.47, 0.03, 0.075)],
          pleats=5, amp=0.3, loc=(0.06, 0, 0))                                               # front pleats (kaccha)
     SASH_ENDS = [SASH_END]
-tube('skin', neck, [(0.1, 0.045, 0.048), (0.0, 0.05, 0.055), (-0.04, 0.055, 0.06)])
+NK = 1.3 if MH else 1.0                                  # a warrior's neck
+tube('skin', neck, [(0.1, 0.045 * NK, 0.048 * NK), (0.0, 0.05 * NK, 0.055 * NK), (-0.04, 0.055 * NK, 0.06 * NK)])
 
 # head: skull, jaw, nose, ears, eyes, brows, thick moustache, pheta with wraps and tail
 part('sphere', 'skin', head, loc=(0.0, 0, 0.11), scale=(0.095, 0.082, 0.115))
@@ -263,12 +264,14 @@ else:
 
 # arms: deltoid cap, loose bell sleeve to the elbow, muscled forearm, flat relaxed hand
 arms = {}
-for side, y in (('L', 0.168), ('R', -0.168)):
+AW = 1.3 if MH else 1.0                                   # arm thickness (Maharaj: a warrior's arms)
+AY = 0.205 if MH else 0.168                              # shoulder width
+for side, y in (('L', AY), ('R', -AY)):
     sgn = 1 if side == 'L' else -1
     sh = joint('shoulder_' + side, chest, (0, y, 0.345))
-    part('sphere', COAT, sh, loc=(0, 0.005 * sgn, -0.01), scale=(0.058, 0.055, 0.06))
-    tube(COAT, sh, [(0.0, 0.052, 0.05), (-0.1, 0.05, 0.046), (-0.2, 0.054, 0.05),
-                          (-0.27, 0.064, 0.058), (-0.29, 0.066, 0.06)], pleats=4, amp=0.12)
+    part('sphere', COAT, sh, loc=(0, 0.005 * sgn, -0.01), scale=(0.058 * AW, 0.055 * AW, 0.06 * AW))
+    tube(COAT, sh, [(z, rx * AW, ry * AW) for z, rx, ry in [(0.0, 0.052, 0.05), (-0.1, 0.05, 0.046), (-0.2, 0.054, 0.05),
+                          (-0.27, 0.064, 0.058), (-0.29, 0.066, 0.06)]], pleats=4, amp=0.12)
     el = joint('elbow_' + side, sh, (0, 0, -0.28))
     if MH:
         mh_forearm(el)
@@ -283,7 +286,8 @@ for side, y in (('L', 0.168), ('R', -0.168)):
 
 # legs: dhoti (baggy, folded, just past the knee) + bare calves and feet
 legs, feet = {}, []
-for side, y in (('L', 0.085), ('R', -0.085)):
+HY = 0.1 if MH else 0.085                                 # hip width
+for side, y in (('L', HY), ('R', -HY)):
     hp = joint('hip_' + side, pelvis, (0, y, -0.06))
     if MH:
         kn, an = mh_leg(side, hp, feet)
@@ -525,9 +529,9 @@ def add_cloth(ob, pin_above, stiff=6.0, mass=0.15):
 
 def add_colliders():
     for o in meshes:
-        if o.get('g') in ('sword', 'hilt', 'mala', 'sun', 'jewel', 'tassel', 'turra', 'kada'):
+        if o.get('g') in ('sword', 'hilt', 'mala', 'sun', 'jewel', 'tassel', 'turra', 'kada', 'pearls', 'plume', 'knot'):
             continue
-        if o == SKIRT or o == FLAG or o in SASH_ENDS or o['mat'] in ('pheta', 'hair', 'boss', 'steel', 'pearl',
+        if o == SKIRT or o == FLAG or (MH and o == SHELA) or o in SASH_ENDS or o['mat'] in ('pheta', 'hair', 'boss', 'steel', 'pearl',
                                                                      'tilak', 'kavdi', 'shield'):
             continue
         o.modifiers.new('col', 'COLLISION')
@@ -565,6 +569,8 @@ elif MODE == 'hero':
             j.keyframe_insert('rotation_euler', frame=F)
         root.keyframe_insert('location', frame=F)
     cl = [add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.1)] + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]
+    if MH and SHELA is not None:
+        cl.append(add_cloth(SHELA, 0, stiff=2.5, mass=0.14))
     if FLAG is not None:
         cl.append(add_cloth(FLAG, 0, stiff=2.0, mass=0.06))
         bpy.ops.object.effector_add(type='WIND', location=(0.8, 0.0, 2.0), rotation=(0, math.radians(-95), math.radians(-12)))
@@ -587,7 +593,10 @@ elif MODE == 'turn':
         for j in joints:
             j.keyframe_insert('rotation_euler', frame=F)
         root.keyframe_insert('location', frame=F)
-    for m in [add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.1)] + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]:
+    tcl = [add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.1)] + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]
+    if MH and SHELA is not None:
+        tcl.append(add_cloth(SHELA, 0, stiff=2.5, mass=0.14))
+    for m in tcl:
         m.point_cache.frame_start, m.point_cache.frame_end = 1, 30
     add_colliders()
     for F in range(1, 31):
