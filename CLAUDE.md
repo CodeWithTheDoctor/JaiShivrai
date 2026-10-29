@@ -15,8 +15,9 @@ Read these before doing any art or shot work:
 - They give visual feedback with screenshots and are (rightly) picky. Critique your own
   output with zoomed crops *before* showing it (checklist in WORKFLOW.md). When they flag
   one instance of a problem, fix the whole class of problem.
-- They want art **drawn by code from real reference photos**: no AI-generated images,
-  no tracing. Search Wikimedia Commons; their own references are in `art_src/refs/user/`,
+- They want art **drawn by code from real reference photos**. *Updated in session 2 for Maharaj:* the user
+  said "do what you must… you can trace stuff if you need". AI-generated images the user supplies may be
+  used as design targets and traced where that helps (e.g. `art_src/refs/inspo_film/maharaj_target_portrait_34.png`). Search Wikimedia Commons; their own references are in `art_src/refs/user/`,
   past feedback screenshots in `art_src/refs/feedback/`.
 - They welcome pushback ("you can contest me"): argue from light, camera and physics logic.
 - Free tools only (no paid assets or services).

@@ -319,3 +319,33 @@ slipper, ivory/gold embroidered, a pointed toe whose tip curls up and back like 
 | Legs too skinny | Lean Maval legs | Thicker churidar thighs and calves. (Overshooting them to a 24 cm thigh tangled the skirt cloth; settled on ~19 cm.) |
 
 Previews: `art_src/preview/maharaj_v5_hero.png`, `maharaj_v5_heads.png`, `maharaj_v5_turnaround.png`.
+
+## Maharaj v6 direction (session 2): the target portrait
+
+After v5 ("the face looks awful… like a villain", clipping, "garments coming from his ears") the user
+supplied a full portrait (`art_src/refs/inspo_film/maharaj_target_portrait_34.png`) as THE target, and said
+tracing is allowed. Their corrections: Maratha flags ARE swallow-tailed (double tail); Raigad's walls do
+look crenellated like that.
+
+**Decisions:**
+- **Jire-top = the portrait's**: compact and rounded, wrapped in red/orange/gold stripes, a gold knot/fan
+  on top, a gold tassel with pearls at the side. (This replaces the tall cone.)
+- **Shela**: over ONE shoulder and down that ONE arm (not both arms).
+- **Pose**: one foot up on a rock, a hand on the knee, the other hand on the sword hilt, gazing at the horizon.
+- **Face**: calm, confident, level brows, a slight warmth; a trimmed full beard, a curled moustache, a tilak,
+  wheatish skin. NOT stern or scowling (v5 read as a villain).
+- **Costume**: an ivory angarkha with gold buttis, a gold-bordered diagonal wrap, a wide gold band at the hem;
+  layered pearl malas with a sun pendant; an orange patka with gold bands; red brocade shela with green/gold
+  borders; a red scabbard and gold hilt; gold mojari; white churidar.
+- **Method**: a real anatomical base (Blender Studio Human Base Meshes, CC0) for the head and hands; the face
+  derived from the portrait; full-figure review (every view, every region, clipping test on ALL cloth and
+  jewellery) before showing.
+
+**Base mesh (fetched):** Blender Studio Human Base Meshes v1.4.1 (CC0), from
+`https://mirror.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip`,
+unzipped to `art_src/refs/basemesh_dl/` (git-ignored; re-fetchable). Use the **segmented
+`*_male_primitive_realistic` figure**: pelvis → belly → chest → neck → head (with eyes, upper/lower eyelids,
+ears, nose, nose bridge as children); shoulders → upper/lower arms → hands → 4 fingers + thumb (one piece
+each, pivot at the knuckle); legs → feet → toes. It sits at x≈-6.19, faces -Y, pelvis origin z 0.96, head
+origin z 1.51 (head 0.235 m tall). Its hierarchy matches our joint rig, so its pieces can be parented to
+our joints (rotate +90° about Z so -Y becomes +X). Head render: `art_src/preview/maharaj_v6_basehead.png`.
