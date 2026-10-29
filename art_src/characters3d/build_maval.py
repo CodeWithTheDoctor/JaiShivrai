@@ -242,7 +242,7 @@ part('cone', 'skin', head, loc=(0.1, 0, 0.095), r1=0.024, r2=0.006, depth=0.05,
      rot=(0, math.radians(100), 0))                                                    # nose
 for y in (0.08, -0.08):
     part('sphere', 'skin', head, loc=(0.0, y, 0.10), scale=(0.016, 0.014, 0.026))      # ears
-for y in (0.033, -0.033):
+for y in ((0.033, -0.033) if not MH else ()):
     part('sphere', 'hair', head, loc=(0.086, y, 0.118), scale=(0.008, 0.011, 0.008))   # eyes
     part('sphere', 'hair', head, loc=(0.088, y, 0.145), scale=(0.01, 0.027, 0.007))    # brows
 if MH:
@@ -279,9 +279,12 @@ for side, y in (('L', AY), ('R', -AY)):
         tube('skin', el, [(0.0, 0.036, 0.034), (-0.05, 0.042, 0.037), (-0.12, 0.036, 0.032),
                           (-0.2, 0.026, 0.024), (-0.235, 0.024, 0.022)])
     wr = joint('wrist_' + side, el, (0, 0, -0.235))
-    part('sphere', 'skin', wr, loc=(0.004, 0, -0.045), scale=(0.034, 0.016, 0.052))    # palm+fingers
-    part('sphere', 'skin', wr, loc=(0.028, 0.01 * sgn, -0.028), scale=(0.011, 0.011, 0.028),
-         rot=(0, math.radians(-20), 0))                                                # thumb
+    if MH:
+        mh_hand(wr, side, ring=(side == 'R'))
+    else:
+        part('sphere', 'skin', wr, loc=(0.004, 0, -0.045), scale=(0.034, 0.016, 0.052))    # palm+fingers
+        part('sphere', 'skin', wr, loc=(0.028, 0.01 * sgn, -0.028), scale=(0.011, 0.011, 0.028),
+             rot=(0, math.radians(-20), 0))                                                # thumb
     arms[side] = (sh, el, wr)
 
 # legs: dhoti (baggy, folded, just past the knee) + bare calves and feet
@@ -332,9 +335,9 @@ def group_of(o):
         return o['g']
     p = o.parent.name if o.parent else ''
     m = o['mat']
+    if o.get('soft'):
+        return 'soft_%s_%d_%d' % (p, round(o.location.z * 1000), round(o.location.y * 1000))
     if p in ('head', 'neck'):
-        if o.get('soft'):
-            return 'pheta_wrap%d' % round(o.location.z * 1000)   # each band its own group
         return 'pheta' if m == 'pheta' else 'head'
     if p in ('chest', 'pelvis'):
         if m in ('angarkha', 'jama'): return 'torso'
@@ -356,7 +359,7 @@ for o in [o for o in scene.objects if o.type == 'MESH']:
     o['grp'] = GROUPS.setdefault(group_of(o), len(GROUPS) + 1)
 import json
 with open(os.path.join(OUT, 'groups.json'), 'w') as fh:     # shade.py: which groups get soft lines
-    json.dump({'soft': [v for k, v in GROUPS.items() if k.startswith('pheta_wrap')]}, fh)
+    json.dump({'soft': [v for k, v in GROUPS.items() if k.startswith('soft_')]}, fh)
 
 
 # ---------------------------------------------------------------- poses
@@ -505,7 +508,31 @@ def point_sun(cam_dir):
     sun.rotation_euler = L.to_track_quat('Z', 'Y').to_euler()
 
 
+def face_json(tag):
+    """Project Maharaj's face anchors to the screen (pixel x, y, normalised depth, facing) and the head yaw,
+    so shade.py can stamp hand-designed eyes, brows and chandrakor exactly where they land."""
+    from bpy_extras.object_utils import world_to_camera_view
+    import json
+    bpy.context.view_layer.update()
+    R = scene.render.resolution_x
+    cm = cam.matrix_world.to_3x3()
+    fwd_cam = (cm @ Vector((0, 0, -1))).normalized(); right_cam = (cm @ Vector((1, 0, 0))).normalized()
+    hc = head.matrix_world @ Vector((0, 0, 0.11))
+    hf = (head.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
+    yaw = math.degrees(math.atan2(hf.dot(right_cam), hf.dot(-fwd_cam)))
+    out = {'yaw': yaw, 'scale': head.matrix_world.to_scale()[0], 'anchors': {}}
+    for a in ANCHORS:
+        w = a.matrix_world.translation
+        u = world_to_camera_view(scene, cam, w)
+        facing = (w - hc).normalized().dot(-fwd_cam)
+        out['anchors'][a.name] = [u.x * R, (1 - u.y) * R, (u.z - 2.0) / 4.0, facing]
+    with open(os.path.join(OUT, f'{tag}_face.json'), 'w') as fh:
+        json.dump(out, fh)
+
+
 def render_passes(tag):
+    if MH:
+        face_json(tag)
     for mode, kind in ((0, 'id'), (1, 'nrm'), (2, 'dep'), (4, 'grp')):
         scene['pass_mode'] = mode
         if kind in KEYS:
@@ -535,7 +562,7 @@ def add_colliders():
                                                                      'tilak', 'kavdi', 'shield'):
             continue
         o.modifiers.new('col', 'COLLISION')
-        o.collision.thickness_outer = 0.02 if o.parent and o.parent.name.startswith(('elbow', 'wrist')) else 0.008
+        o.collision.thickness_outer = 0.02 if o.parent and o.parent.name.startswith(('elbow', 'wrist', 'shoulder')) else (0.014 if MH else 0.008)
         o.collision.damping = 0.8
 
 

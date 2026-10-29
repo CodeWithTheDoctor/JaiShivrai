@@ -1,5 +1,6 @@
 """Turn Blender's raw passes (id / nrm / dep) into pixel art:
 palette-locked cel shading, a rim light, speckle cleanup, silhouette and depth outlines."""
+import os
 import numpy as np
 from PIL import Image
 
@@ -110,17 +111,93 @@ def shade(prefix, pal=None, key=(0.55, 0.6, 0.58), rim=None, lit=None, tones=(0.
             nd = pad_d[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
             ng = pad_g[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
             hit = alpha & na & (ng != grp) & (nd < depth - 0.0015)
-            # pheta wrap bands over the pheta: a soft fold line in the shadow tone
-            is_soft = np.isin(ng, soft) & (mid == MATS.index('pheta'))
+            # soft parts (wrap bands, fingers) over the same material: a soft fold line in the shadow tone
+            is_soft = (np.isin(ng, soft) | np.isin(grp, soft))
+            nm = np.pad(mid, 1)[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
+            is_soft &= (nm == mid)
             soft_line |= hit & is_soft
             behind |= hit & ~is_soft
     sel = soft_line & ~(edge | behind)
-    out[sel, :3] = pal['pheta'][1]
+    for i, m in enumerate(MATS):
+        ss = sel & (mid == i)
+        out[ss, :3] = pal[m][1]
     line = edge | behind
     for i, m in enumerate(MATS):
         sel = line & (mid == i)
         out[sel, :3] = pal[m][0]
+    if os.path.exists(prefix + '_face.json'):
+        stamp_face(out, prefix, depth)
     return Image.fromarray(out)
+
+
+# ---- Maharaj's face: hand-designed pixel stamps placed at the projected face anchors.
+# l = upper lid / lash line, w = eye white, i = iris, b = brow, r = chandrakor, p = lower lip
+FACE_COL = {'l': (26, 16, 12), 'w': (232, 222, 204), 'i': (34, 20, 12), 'b': (22, 14, 10),
+            'r': (214, 40, 22), 'p': (150, 78, 60), 'm': (40, 22, 16)}
+STAMPS = {   # drawn for a face turned to screen-RIGHT (mirrored otherwise); 'near'/'far' eye in 3/4
+    # Calm, steady, resolute. Heavy brows sit right on the eyes and dip toward the nose (deep-set gaze);
+    # heavy upper lids; dark irises; a firm straight mouth under the moustache (m) with a lower lip (p).
+    'front': {'eye': ['lllll', '.wiiw'], 'brow': ['bbbb.', '.bbbb'], 'tilak': ['r.r', '.r.'],
+              'lip': ['mmmm', '.pp.']},
+    'tq': {'eye_near': ['lllll', 'wwiil'], 'eye_far': ['lll', '.ii'], 'brow_near': ['bbbb.', '.bbbb'],
+           'brow_far': ['bbb', '.bb'], 'tilak': ['r.r', '.r.'], 'lip': ['mmm', '.pp']},
+    'profile': {'eye_near': ['lll', '.wi'], 'brow_near': ['bbbb', '.bbb'], 'tilak': ['r', 'r'], 'lip': ['mm', '.p']},
+}
+
+
+def _put(out, stamp, cx, cy, mirror=False):
+    H, W = out.shape[:2]
+    rows = [r[::-1] for r in stamp] if mirror else stamp
+    h, w = len(rows), len(rows[0])
+    x0, y0 = int(round(cx - (w - 1) / 2)), int(round(cy - (h - 1) / 2))
+    for dy, row in enumerate(rows):
+        for dx, c in enumerate(row):
+            x, y = x0 + dx, y0 + dy
+            if c != '.' and 0 <= x < W and 0 <= y < H and out[y, x, 3]:
+                out[y, x, :3] = FACE_COL[c]
+
+
+def stamp_face(out, prefix, depth):
+    import json
+    f = json.load(open(prefix + '_face.json'))
+    yaw, A = f['yaw'], f['anchors']
+    view = 'front' if abs(yaw) < 22 else ('tq' if abs(yaw) < 62 else 'profile')
+    right = yaw > 0                                     # face turned to screen-right
+    H, W = depth.shape
+
+    alpha = out[..., 3] > 0
+    back = -1 if right else 1                           # toward the back of the head, on screen
+
+    def visible(name):
+        x, y, d, facing = A[name]
+        if facing < 0.12:
+            return False
+        for step in range(4):                           # in profile the forehead curves away: nudge onto the face
+            xi, yi = int(round(x + back * step)), int(round(y))
+            if 0 <= xi < W and 0 <= yi < H and alpha[yi, xi]:
+                A[name] = [x + back * step, y, d, facing]
+                return d <= depth[yi, xi] + 0.012      # nothing closer in front of it
+        return False
+
+    S = STAMPS[view]
+    if view == 'front':
+        for side in ('L', 'R'):
+            mir = A['eye' + side][0] > A['tilak'][0]    # the eye on screen-right mirrors the stamp
+            if visible('eye' + side):
+                _put(out, S['eye'], *A['eye' + side][:2], mirror=not mir)
+            if visible('brow' + side):
+                _put(out, S['brow'], *A['brow' + side][:2], mirror=mir)
+    else:
+        near, far = sorted(('L', 'R'), key=lambda k: -A['eye' + k][3])
+        for which, k in (('near', near), ('far', far)):
+            if 'eye_' + which in S and visible('eye' + k):
+                _put(out, S['eye_' + which], *A['eye' + k][:2], mirror=not right)
+            if 'brow_' + which in S and visible('brow' + k):
+                _put(out, S['brow_' + which], *A['brow' + k][:2], mirror=not right)
+    if visible('tilak'):
+        _put(out, S['tilak'], *A['tilak'][:2])
+    if visible('lip'):
+        _put(out, S['lip'], A['lip'][0], A['lip'][1], mirror=not right)
 
 
 def relight(pal, shadow, light):

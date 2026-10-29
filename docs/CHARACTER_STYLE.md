@@ -270,3 +270,34 @@ swagged across the front; a tassel and plume at the back (ref 12). v2's round do
 
 **Next for Maharaj:** a regal walk and idle (upright, measured, the left hand on the hilt), a close-up
 bust for emotional beats; the shela still hangs a little stiff; the pearl swags read a bit busy.
+
+## Maharaj v4 (session 2): bigger head, face stamps, hands, charisma check
+
+The user on v3: "Jiretop looks great but too big for his head… his head can be bigger." "His head looks a
+bit funny." "Being the main figure of this world and the most righteous, he can have a more detailed face,
+unlike all other characters." He must look **charismatic**: "a leader everyone listened to… people tried
+so hard to get a glimpse of him… his aura was unbelievable." Also: "defined hands… Maharaj has to be
+detailed and well created with respect", and "his garments are overlapping with the shela".
+Face references: `art_src/refs/inspo_film/face_inspo_13-19` (git-ignored).
+
+**Face facts from the refs:** intense, steady eyes under heavy upper lids; thick brows set low; a strong
+aquiline nose; a long face with strong cheekbones; a full beard groomed to the jaw and chin; a thick
+moustache whose tips curl up (17); long wavy hair to the shoulders (14, 16, 18); a red chandrakor, often
+with a dot below (16, 17); hoop earrings with pearls; a calm, controlled expression, chin slightly up.
+
+**Changes in v4:** head ×1.15, jire-top ×0.84 and raised so it hugs the head; long hair locks behind the
+ears; a beard on the jaw and chin (the cheeks show); a flatter moustache with crisp upturned tips;
+**face stamps**: Blender projects face anchors (eyes, brows, tilak, lip) per frame
+(`*_face.json`) and shade.py stamps hand-designed eyes/brows/tilak/mouth for front, three-quarter
+and profile views, with an occlusion test and a nudge onto the face in profile;
+**hands**: a palm, four two-segment fingers, a thumb, a ring, with soft lines between fingers
+(generic soft groups now work for any material); the shela narrowed to sit inside the arm, thicker
+colliders; the patka ends moved clear of the wider skirt.
+
+**Charisma check (my honest assessment):**
+- Working: the silhouette (jire-top, broad warrior frame), the stance (fist on hip, hand on hilt,
+  chin up), the richness (malas, zari, shela), the colour story.
+- **Not working: the face at full-body size** (~16 px wide). It reads jolly and round, not commanding.
+  The moustache arc reads as a smile, and the slit eyes read as squinting. Primitive 3D spheres plus
+  stamps can't carry charisma at this size.
+- At full-body size the fingers are ~1 px each; detailed hands only pay off in close-ups.
