@@ -301,3 +301,21 @@ colliders; the patka ends moved clear of the wider skirt.
   The moustache arc reads as a smile, and the slit eyes read as squinting. Primitive 3D spheres plus
   stamps can't carry charisma at this size.
 - At full-body size the fingers are ~1 px each; detailed hands only pay off in close-ups.
+
+## Maharaj v5 (session 2): the user's v4 defect list, each fixed at its cause
+
+Feedback crops: `art_src/refs/inspo_film/fb_v4_21-29` (git-ignored). Mojari refs 26–28: a fitted, low-cut
+slipper, ivory/gold embroidered, a pointed toe whose tip curls up and back like a hook.
+
+| User saw | Cause | Fix |
+|---|---|---|
+| Things clipping through the shela | The hero pose was keyed at frame 1, so the arm started *inside* the cloth; the malas sat at the shela's depth | Simulate from the rest pose and move into the stance (frames 1→16, settle to 40); malas start higher and hang further out, *on top of* the shela; the shela's ends tuck into the patka. **Measured with a BVH overlap test after the simulation (`CLIPTEST`): 0 intersections.** |
+| Sides of the head look bald | Bare skull between the ears and the jire-top | A hair shell over the sides and back, plus temples |
+| Face ugly / jolly | A round, wide face; a band of bare skin between the moustache and a low beard read as a grin | A long, narrow face (`MH` skull and jaw), cheekbones, a nose bridge; the beard rises to meet the moustache; heavy brows set low on the eyes (stamps) |
+| Waist proportions off | The skirt flared right at the waist (bulging hips) | A taller patka; the jama hugs the hips and flares below them |
+| "Missing texture" | The left sleeve points at the camera; its flat end cap rendered as a blank white disc | The cuff tapers into the kada and the hand |
+| Mojari wrong | A red clog with a gold dot | A fitted gold slipper (a tube along the foot) with a pointed toe and a 9-bead curl rising up and back |
+| Elbow looks broken | The hem/cuff trim pattern also hit the bottom of the upper sleeve (at the elbow); the sleeve tubes met with a gap | `notrim` on the upper sleeve and torso; a rounded elbow joint |
+| Legs too skinny | Lean Maval legs | Thicker churidar thighs and calves. (Overshooting them to a 24 cm thigh tangled the skirt cloth; settled on ~19 cm.) |
+
+Previews: `art_src/preview/maharaj_v5_hero.png`, `maharaj_v5_heads.png`, `maharaj_v5_turnaround.png`.

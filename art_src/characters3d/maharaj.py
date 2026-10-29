@@ -22,14 +22,14 @@ MH_TORSO = [(0.42, 0.068, 0.095, 0.01), (0.395, 0.11, 0.205, 0.012), (0.34, 0.13
 
 
 def mh_skirt(pelvis):
-    sk = tube('jama', pelvis, [(0.11, 0.118, 0.172), (0.04, 0.124, 0.18), (-0.04, 0.14, 0.192),
-                               (-0.13, 0.162, 0.208), (-0.23, 0.19, 0.228), (-0.34, 0.215, 0.248),
-                               (-0.45, 0.24, 0.266), (-0.56, 0.26, 0.282), (-0.66, 0.275, 0.294)],
+    sk = tube('jama', pelvis, [(0.11, 0.118, 0.172), (0.0, 0.121, 0.175), (-0.08, 0.128, 0.18),
+                               (-0.16, 0.152, 0.204), (-0.26, 0.182, 0.226), (-0.36, 0.206, 0.244),
+                               (-0.46, 0.226, 0.254), (-0.56, 0.246, 0.27), (-0.66, 0.262, 0.282)],
               seg=56, pleats=15, amp=0.09, cap=False)
     # a wide patka, wrapped in two layers
-    tube('sash', pelvis, [(0.14, 0.122, 0.178), (0.1, 0.134, 0.19), (0.04, 0.136, 0.192),
-                          (-0.01, 0.132, 0.188), (-0.045, 0.124, 0.18)], pleats=15, amp=0.05)
-    ends = [ribbon(pelvis, (0.168, dy, 0.0), 0.08, 0.44) for dy in (0.115, 0.055)]
+    tube('sash', pelvis, [(0.16, 0.124, 0.178), (0.11, 0.136, 0.19), (0.05, 0.138, 0.193),
+                          (-0.01, 0.136, 0.19), (-0.06, 0.132, 0.186), (-0.085, 0.126, 0.18)], pleats=15, amp=0.05)
+    ends = [ribbon(pelvis, (0.17, dy, -0.03), 0.08, 0.44) for dy in (0.115, 0.055)]
     return sk, ends
 
 
@@ -66,14 +66,18 @@ def mh_head(head):
     # face anchors: the eyes, brows and chandrakor are hand-designed pixel stamps placed here (shade.py)
     global ANCHORS
     ANCHORS = []
-    for name, loc in (('eyeL', (0.09, 0.034, 0.12)), ('eyeR', (0.09, -0.034, 0.12)),
+    for name, loc in (('eyeL', (0.09, 0.031, 0.122)), ('eyeR', (0.09, -0.031, 0.122)),
                       ('browL', (0.095, 0.036, 0.134)), ('browR', (0.095, -0.036, 0.134)),
                       ('tilak', (0.099, 0.0, 0.152)), ('lip', (0.104, 0.0, 0.056))):
         a = joint(name, head, loc); ANCHORS.append(a)
     # a full, broad beard down to the upper chest
     # the beard follows the jaw and chin; the cheeks above it stay visible
-    part('sphere', 'hair', head, loc=(0.035, 0, 0.0), scale=(0.048, 0.07, 0.034))
-    part('sphere', 'hair', head, loc=(0.066, 0, -0.03), scale=(0.036, 0.048, 0.046))
+    part('sphere', 'hair', head, loc=(0.045, 0, 0.02), scale=(0.052, 0.064, 0.046))
+    part('sphere', 'hair', head, loc=(0.07, 0, -0.03), scale=(0.036, 0.048, 0.048))
+    # hair over the temples and sides, up under the jire-top (the sides read bald without it)
+    part('sphere', 'hair', head, loc=(-0.018, 0, 0.13), scale=(0.088, 0.083, 0.1))
+    for y in (1, -1):
+        part('sphere', 'hair', head, loc=(0.035, 0.066 * y, 0.15), scale=(0.035, 0.016, 0.03))   # temples
     # hair: thick at the back, curling down to the shoulders
     part('sphere', 'hair', head, loc=(-0.035, 0, 0.12), scale=(0.08, 0.086, 0.09))
     for y in (1, -1):
@@ -133,14 +137,14 @@ def mh_head(head):
                           scale=(0.0062, 0.0062, 0.0062)); pe['g'] = 'pearls'
 
 
-def mala(chest, z_bottom, width, bead_r, mat, n, sun=False, front_x=0.196):
+def mala(chest, z_bottom, width, bead_r, mat, n, sun=False, front_x=0.222):
     """One necklace strand: beads on a U from the back of the neck down the chest."""
     for k in range(n + 1):
         t = k / n
         y = 0.09 * width * math.cos(math.pi * t)
         s = math.sin(math.pi * t)
-        z = 0.405 - (0.405 - z_bottom) * s
-        x = 0.045 + (front_x - 0.045) * (s ** 0.45)
+        z = 0.48 - (0.48 - z_bottom) * s
+        x = 0.07 + (front_x - 0.07) * (s ** 0.45)
         b = part('sphere', mat, chest, loc=(x, y, z), scale=(bead_r, bead_r, bead_r * (1.5 if mat == 'kavdi' else 1)))
         b['g'] = 'mala'
     if sun:                                             # the Surya pendant: a disc with short rays
@@ -163,21 +167,28 @@ def mh_jewels(chest):
 
 
 def mh_forearm(el):
-    tube('jama', el, [(0.02, 0.064, 0.06), (-0.08, 0.06, 0.055), (-0.17, 0.05, 0.045),
-                      (-0.225, 0.044, 0.04), (-0.235, 0.044, 0.04)], pleats=5, amp=0.1)
+    tube('jama', el, [(0.02, 0.064, 0.06), (-0.08, 0.06, 0.055), (-0.16, 0.05, 0.046),
+                      (-0.21, 0.04, 0.037), (-0.232, 0.033, 0.03)], pleats=5, amp=0.1)
     k = part('torus', 'boss', el, loc=(0, 0, -0.228), R=0.044, r=0.008); k['g'] = 'kada'   # gold kada
 
 
 def mh_leg(side, hp, feet):
-    tube('churi', hp, [(-0.1, 0.105, 0.105), (-0.25, 0.092, 0.088), (-0.44, 0.066, 0.062)])
+    tube('churi', hp, [(-0.1, 0.098, 0.096), (-0.25, 0.09, 0.086), (-0.44, 0.07, 0.066)])
     kn = joint('knee_' + side, hp, (0, 0, -0.44))
-    tube('churi', kn, [(0.02, 0.064, 0.062), (-0.1, 0.068, 0.06, -0.01), (-0.25, 0.05, 0.048),
+    tube('churi', kn, [(0.02, 0.068, 0.064), (-0.1, 0.076, 0.068, -0.012), (-0.25, 0.056, 0.052),
                        (-0.36, 0.038, 0.036), (-0.42, 0.04, 0.038)], pleats=7, amp=0.14)
     an = joint('ankle_' + side, kn, (0, 0, -0.42))
-    feet.append(part('sphere', 'shela', an, loc=(0.06, 0, -0.028), scale=(0.12, 0.046, 0.036)))
-    feet.append(part('sphere', 'shela', an, loc=(-0.01, 0, -0.03), scale=(0.042, 0.038, 0.038)))
-    feet.append(part('cone', 'boss', an, loc=(0.18, 0, -0.008), r1=0.019, r2=0.003, depth=0.055,
-                     rot=(0, math.radians(58), 0)))                         # curled gold mojari toe
+    shoe = joint('shoe_' + side, an, (0.0, 0, -0.03))
+    shoe.rotation_euler = (0, math.radians(90), 0)                 # tube axis (local Z) along the foot (+X)
+    # rings: (along the foot, vertical half-height, half-width): heel, instep, a long pointed toe
+    sh_ = tube('boss', shoe, [(-0.05, 0.03, 0.036), (-0.01, 0.036, 0.046), (0.05, 0.03, 0.05),
+                              (0.11, 0.022, 0.042), (0.16, 0.013, 0.026), (0.195, 0.006, 0.012)])
+    sh_['g'] = 'mojari'; feet.append(sh_)
+    for k in range(9):                                             # the curl: up from the toe and back
+        a = math.radians(-20 + 25 * k)
+        x, z, r = 0.19 + 0.03 * math.cos(a), -0.03 - 0.03 * math.sin(a), 0.011 - 0.0007 * k
+        hk = part('sphere', 'boss', shoe, loc=(z, 0, x), scale=(r, r, r)); hk['g'] = 'mojari'
+        feet.append(hk)
     return kn, an
 
 
@@ -200,9 +211,9 @@ def mh_shela(chest):
     the chest in front and down the back. Built as a flat cloth draped along that path, pinned on the
     shoulder, and simulated (see hero mode) so it settles over the body."""
     global SHELA
-    path = [(0.19, -0.02), (0.198, 0.12), (0.19, 0.26), (0.14, 0.4), (0.045, 0.475), (-0.05, 0.475),
-            (-0.14, 0.39), (-0.185, 0.24), (-0.192, 0.08), (-0.188, -0.06)]    # (x, z) over the shoulder
-    ys = [0.06 + 0.12 * j / 6 for j in range(7)]                               # neck -> shoulder, inside the arm
+    path = [(0.186, 0.05), (0.192, 0.12), (0.186, 0.26), (0.14, 0.4), (0.045, 0.465), (-0.05, 0.465),
+            (-0.14, 0.39), (-0.185, 0.24), (-0.192, 0.1), (-0.188, 0.05)]     # (x, z): tucked into the patka at both ends
+    ys = [0.1 + 0.11 * j / 6 for j in range(7)]                                # shoulder top / outer chest
     me = bpy.data.meshes.new('shela'); bm = bmesh.new(); vs = {}
     # resample the path densely so the cloth has enough vertices to drape
     pts = []

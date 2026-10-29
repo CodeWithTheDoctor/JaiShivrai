@@ -205,6 +205,12 @@ Lessons from two projects. Intentionally incomplete - add to it as new lessons c
 - **Cloth in Blender from a script:** keyframe the cycle several times, step `frame_set` in order,
   and render the last cycle. Never swap materials mid-simulation (it resets the cloth); switch
   passes with a scene property read by an Attribute node (type VIEW_LAYER).
+- **Start cloth simulations from the rest pose** the cloth was built around, then animate into the
+  pose. Keying the final pose at frame 1 starts limbs *inside* the cloth and it can never recover.
+- **Test clipping in 3D:** after the simulation, `BVHTree.FromObject(cloth, depsgraph).overlap(...)` per
+  object gives exact intersection counts. Far better than squinting at renders.
+- **Small faces need designed pixels:** at ~16 px a face built from 3D spheres reads as an emoji. Project
+  face anchors to the screen per frame and stamp hand-designed eyes and brows (front/3-4/profile).
 - **Measure, don't eyeball:** per-frame head-top and foot-bottom pixel rows; a debug render that
   colours each piece by its joint finds clipping in one shot.
 

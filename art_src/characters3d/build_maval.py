@@ -45,6 +45,8 @@ def pattern_socket(nt, kind):
         return math('LESS_THAN', f, 0.3)
     if kind in ('buttis', 'edges'):
         trim = math('LESS_THAN', sx.outputs['Z'], 0.045)           # hem / cuff border
+        nt_ = N('ShaderNodeAttribute'); nt_.attribute_type = 'OBJECT'; nt_.attribute_name = 'notrim'
+        trim = math('MULTIPLY', trim, math('SUBTRACT', 1.0, nt_.outputs['Fac']))
         if kind == 'edges':
             e = math('MAXIMUM', math('GREATER_THAN', sx.outputs['Z'], 0.95), trim)
             return math('MULTIPLY', e, 0.5)
@@ -219,6 +221,7 @@ TORSO = tube(COAT, chest, MH_TORSO if MH else [(0.42, 0.05, 0.075, 0.01), (0.395
                          (-0.12, 0.09, 0.136)])
 if MH:
     TORSO['wrap'] = 1
+    TORSO['notrim'] = 1
     SKIRT, SASH_ENDS = mh_skirt(pelvis)
 else:
     SKIRT = tube('angarkha', pelvis, [(0.11, 0.092, 0.138), (0.05, 0.098, 0.146), (-0.01, 0.106, 0.154),
@@ -236,8 +239,15 @@ NK = 1.3 if MH else 1.0                                  # a warrior's neck
 tube('skin', neck, [(0.1, 0.045 * NK, 0.048 * NK), (0.0, 0.05 * NK, 0.055 * NK), (-0.04, 0.055 * NK, 0.06 * NK)])
 
 # head: skull, jaw, nose, ears, eyes, brows, thick moustache, pheta with wraps and tail
-part('sphere', 'skin', head, loc=(0.0, 0, 0.11), scale=(0.095, 0.082, 0.115))
-part('sphere', 'skin', head, loc=(0.045, 0, 0.055), scale=(0.055, 0.068, 0.06))        # jaw
+if MH:      # a long face, strong cheekbones and jaw (the refs); the round Maval head read as jolly
+    part('sphere', 'skin', head, loc=(0.0, 0, 0.112), scale=(0.093, 0.076, 0.122))
+    part('sphere', 'skin', head, loc=(0.045, 0, 0.05), scale=(0.052, 0.06, 0.07))         # jaw
+    for yy in (0.05, -0.05):
+        part('sphere', 'skin', head, loc=(0.07, yy, 0.1), scale=(0.026, 0.02, 0.02))       # cheekbones
+    part('sphere', 'skin', head, loc=(0.096, 0, 0.115), scale=(0.014, 0.012, 0.03))        # nose bridge
+else:
+    part('sphere', 'skin', head, loc=(0.0, 0, 0.11), scale=(0.095, 0.082, 0.115))
+    part('sphere', 'skin', head, loc=(0.045, 0, 0.055), scale=(0.055, 0.068, 0.06))        # jaw
 part('cone', 'skin', head, loc=(0.1, 0, 0.095), r1=0.024, r2=0.006, depth=0.05,
      rot=(0, math.radians(100), 0))                                                    # nose
 for y in (0.08, -0.08):
@@ -272,8 +282,12 @@ for side, y in (('L', AY), ('R', -AY)):
     part('sphere', COAT, sh, loc=(0, 0.005 * sgn, -0.01), scale=(0.058 * AW, 0.055 * AW, 0.06 * AW))
     tube(COAT, sh, [(z, rx * AW, ry * AW) for z, rx, ry in [(0.0, 0.052, 0.05), (-0.1, 0.05, 0.046), (-0.2, 0.054, 0.05),
                           (-0.27, 0.064, 0.058), (-0.29, 0.066, 0.06)]], pleats=4, amp=0.12)
+    UPPER = [o for o in sh.children if o.type == 'MESH' and o['mat'] == COAT]
     el = joint('elbow_' + side, sh, (0, 0, -0.28))
     if MH:
+        for o in UPPER:
+            o['notrim'] = 1
+        part('sphere', COAT, el, loc=(0, 0, 0.0), scale=(0.066, 0.064, 0.066))            # rounded elbow
         mh_forearm(el)
     else:
         tube('skin', el, [(0.0, 0.036, 0.034), (-0.05, 0.042, 0.037), (-0.12, 0.036, 0.032),
@@ -587,11 +601,15 @@ if MODE == 'walk':
             f = F - 1 - N * (CYC - 1)
             render_passes(f'walk{f:02d}')
 elif MODE == 'hero':
-    set_hero()
     joints = [o for o in scene.objects if o.type == 'EMPTY']
     scene.render.fps = 12
     scene.frame_start, scene.frame_end = 1, 40
-    for F in (1, 40):
+    # frame 1: the rest pose the cloth was built around; frames 16-40: the stance (cloth pushed aside, settles)
+    for j in joints:
+        j.keyframe_insert('rotation_euler', frame=1)
+    root.keyframe_insert('location', frame=1)
+    set_hero()
+    for F in (16, 40):
         for j in joints:
             j.keyframe_insert('rotation_euler', frame=F)
         root.keyframe_insert('location', frame=F)
@@ -607,6 +625,19 @@ elif MODE == 'hero':
     add_colliders()
     for F in range(1, 41):
         scene.frame_set(F)
+    if MH and SHELA is not None:
+        from mathutils.bvhtree import BVHTree
+        dg = bpy.context.evaluated_depsgraph_get()
+        sb = BVHTree.FromObject(SHELA, dg)
+        hits = {}
+        for o in meshes:
+            if o == SHELA:
+                continue
+            n = len(sb.overlap(BVHTree.FromObject(o, dg)))
+            if n:
+                key = (o.get('g') or o['mat']) + ':' + (o.parent.name if o.parent else '')
+                hits[key] = hits.get(key, 0) + n
+        print('CLIPTEST shela intersections:', sum(hits.values()), sorted(hits.items(), key=lambda kv: -kv[1])[:12])
     for name, az, el in (('hero', -40, -7), ('front', -10, -2), ('side', -85, 0)):
         aim(az, el, target=(0, 0, 1.0))
         bpy.context.view_layer.update()
