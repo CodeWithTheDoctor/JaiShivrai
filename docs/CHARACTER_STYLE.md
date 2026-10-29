@@ -142,3 +142,21 @@ there would be some physics."
 - **To check:** Blender's camera-space normals have z pointing *away* from the camera (camera-facing
   surfaces have blue ≈ 38), so the rim-light vector in shade.py may light the wrong edges. The key
   light now comes from the lit pass, so this only affects the rim.
+
+## v5 (session 2): simple shading for characters (the user's decision)
+
+The user on v4: the walk "feels a lot more natural", but stacked shadows made spots "extra dark…
+looks a little funny", and then: **"the shadows on the person don't have to be that mega realistic…
+basic shadows are good enough."**
+- **Decision:** characters use simple cel shading, three tones per material (shadow, base, light)
+  from the surface normal only. No cast shadows, no rim light. Tone 0 (the darkest) is reserved for
+  outlines. Outlines: the silhouette plus big depth steps (> 12 cm, a limb in front of the body).
+  A 3x3 majority cleanup gives clean clusters. Realism lives in the environment, light and motion.
+- Cause of the dark spots in v4: near-zero cast-shadow pixels were painted with the outline colour,
+  plus depth-step lines fired on small steps (cloth folds, the moustache in front of the cheek).
+- Fixed: the camera-space normal z is flipped (Blender's +z points away from the camera).
+
+**Faces (my recommendation to the user):** at this size the face is about 12 px, roughly 4–5 mm on an
+iPad. Small faces don't hurt engagement (Blasphemous, Hyper Light Drifter, Alto), but *noisy* faces
+do. So: clean simplified faces in body shots, and emotional beats (Maharaj, the commander's smile in
+T4) as close-ups drawn at a much larger size. **Platform note:** the game may be played on an iPad.

@@ -29,55 +29,54 @@ def load(path, n=None):
     return a / (65535.0 if a.max() > 255 else 255.0)
 
 
-def shade(prefix, pal=None, key=(0.55, 0.6, 0.58), rim=(-0.75, 0.35, -0.55), lit='lit'):
+def shade(prefix, pal=None, key=(0.55, 0.6, 0.58), rim=None, lit=None, tones=(0.12, 0.6)):
+    """Simple, readable cel shading (the user's call: characters don't need realistic shadows).
+    Form shading only from the surface normal: three tones per material (shadow, base, light).
+    Tone 0, the darkest, is reserved for outlines. No cast shadows, no rim light.
+    rim / lit are accepted and ignored, for old callers."""
     pal = PAINT if pal is None else pal
     idp, nrm, dep = load(prefix + '_id.png'), load(prefix + '_nrm.png'), load(prefix + '_dep.png')
     alpha = idp[..., 3] > 0.5
     mid = np.clip(np.rint(idp[..., 0] * 16).astype(int) - 1, 0, len(MATS) - 1)
     n = nrm[..., :3] * 2 - 1
+    n[..., 2] *= -1                      # Blender camera space: +z points away from the camera
     n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6
-    k = np.array(key) / np.linalg.norm(key)
-    r = np.array(rim) / np.linalg.norm(rim)
-    import os
-    if os.path.exists(f'{prefix}_{lit}.png'):            # Blender's lit pass: N.L with cast shadows
-        L = load(f'{prefix}_{lit}.png')[..., 0]
-        L = L / max(np.percentile(L[alpha], 99), 1e-3)
-        tone = np.digitize(L, [0.03, 0.3, 0.6, 0.86])
-    else:
-        d = (n * k).sum(-1)
-        tone = np.digitize(d, [-0.05, 0.28, 0.6, 0.86])      # 0..4
-    tone = np.where((n * r).sum(-1) > 0.55, np.minimum(tone + 2, 4), tone)   # rim light
+    k = np.array(key, float); k /= np.linalg.norm(k)
+    tone = 1 + np.digitize((n * k).sum(-1), tones)       # 1 shadow, 2 base, 3 light
     depth = dep[..., 0]
     H, W = alpha.shape
 
-    # speckle cleanup: a tone that differs from all 4 same-material neighbours, which agree
-    t2 = tone.copy()
-    for y in range(1, H - 1):
-        for x in range(1, W - 1):
-            if not alpha[y, x]:
-                continue
-            nb = [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
-            vals = [tone[p] for p in nb if alpha[p] and mid[p] == mid[y, x]]
-            if len(vals) >= 3 and all(v == vals[0] for v in vals) and vals[0] != tone[y, x]:
-                t2[y, x] = vals[0]
-    tone = t2
+    # cleanup: majority vote among same-material neighbours (3x3), twice -> clean clusters
+    for _ in range(2):
+        t2 = tone.copy()
+        for y in range(1, H - 1):
+            for x in range(1, W - 1):
+                if not alpha[y, x]:
+                    continue
+                win = [(tone[yy, xx]) for yy in (y - 1, y, y + 1) for xx in (x - 1, x, x + 1)
+                       if alpha[yy, xx] and mid[yy, xx] == mid[y, x]]
+                if len(win) >= 5:
+                    vals, cnt = np.unique(win, return_counts=True)
+                    if cnt.max() >= 5 and vals[cnt.argmax()] != tone[y, x]:
+                        t2[y, x] = vals[cnt.argmax()]
+        tone = t2
 
     out = np.zeros((H, W, 4), np.uint8)
     for i, m in enumerate(MATS):
         sel = alpha & (mid == i)
-        out[sel, :3] = pal[m][tone[sel]]
+        idx = np.clip(tone[sel] + (1 if m in ('steel', 'boss') else 0), 0, 4)   # metal: one step brighter
+        out[sel, :3] = pal[m][idx]
     out[alpha, 3] = 255
 
-    # outlines: silhouette edge, and pixels just behind a closer surface (depth step)
+    # outlines: the silhouette, and only big depth steps (a limb crossing in front of the body)
     pad_a = np.pad(alpha, 1)
     pad_d = np.pad(depth, 1, constant_values=1.0)
-    edge = np.zeros_like(alpha)
-    behind = np.zeros_like(alpha)
+    edge = np.zeros_like(alpha); behind = np.zeros_like(alpha)
     for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         na = pad_a[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
         nd = pad_d[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
         edge |= alpha & ~na
-        behind |= alpha & na & (depth - nd > 0.012)
+        behind |= alpha & na & (depth - nd > 0.03)
     line = edge | behind
     for i, m in enumerate(MATS):
         sel = line & (mid == i)

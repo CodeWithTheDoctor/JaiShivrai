@@ -185,7 +185,7 @@ part('cone', 'skin', head, loc=(0.1, 0, 0.095), r1=0.024, r2=0.006, depth=0.05,
 for y in (0.08, -0.08):
     part('sphere', 'skin', head, loc=(0.0, y, 0.10), scale=(0.016, 0.014, 0.026))      # ears
 for y in (0.033, -0.033):
-    part('sphere', 'hair', head, loc=(0.084, y, 0.118), scale=(0.012, 0.016, 0.011))   # eyes
+    part('sphere', 'hair', head, loc=(0.086, y, 0.118), scale=(0.008, 0.011, 0.008))   # eyes
     part('sphere', 'hair', head, loc=(0.088, y, 0.145), scale=(0.01, 0.027, 0.007))    # brows
 part('sphere', 'hair', head, loc=(0.093, 0, 0.066), scale=(0.022, 0.062, 0.014))       # moustache
 for y in (0.05, -0.05):
