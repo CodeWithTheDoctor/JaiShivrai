@@ -4,7 +4,7 @@ Source: the user's plan `docs/prologue_sequence.png` (story cards 1–2 in `docs
 This covers the first two acts of the prologue only (Peace, Terror). Shahji Raje's dream, the
 birth and the march on Jawali get their own list later.
 
-**Status: DRAFT, waiting for the user's sign-off** (see "Decisions for the user" at the end).
+**Status: SIGNED OFF** by the user in session 2 (decisions D1–D7 at the end).
 
 Running time: **about 75 s** (Peace ≈ 44 s, Terror ≈ 30 s). Art resolution 960×540, 2× to 1080p.
 
@@ -18,14 +18,14 @@ Mark a stage `✓` when done, `~` in progress, `–` not started.
 | #  | Shot | Dur | Diff. | Brief | Refs | Block | Animatic | Art | Anim | Engine | Approved |
 |----|------|----:|:-----:|:-----:|:----:|:-----:|:--------:|:---:|:----:|:------:|:--------:|
 | P1 | Golden Bharat: the valley at dawn | 18 s | done | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✅ (look test v6, needs trim) |
-| P2 | Women at the river ghat | 6 s | ●●●○ | ~ | – | – | – | – | – | – | – |
-| P3 | Children at the banyan par | 6 s | ●●●○ | ~ | – | – | – | – | – | – | – |
-| P4 | Tools at work (3 inserts) | 6 s | ●●○○ | ~ | – | – | – | – | – | – | – |
-| P5 | Men ploughing the paddy | 8 s | ●●○○ | ~ | – | – | – | – | – | – | – |
-| T1 | Cannon strikes the fort | 4 s | ●●○○ | ~ | – | – | – | – | – | – | – |
-| T2 | Horsemen crest the ridge | 6 s | ●●●● | ~ | – | – | – | – | – | – | – |
-| T3 | Montage: fire, temple, the woman, the sky | 10 s | ●●●○ | ~ | – | – | – | – | – | – | – |
-| T4 | The hand on the throne → the usurper | 8 s | ●●●● | ~ | – | – | – | – | – | – | – |
+| P2 | Women at the river ghat | 6 s | ●●●○ | ✓ | – | – | – | – | – | – | – |
+| P3 | Children at the banyan par | 6 s | ●●●○ | ✓ | – | – | – | – | – | – | – |
+| P4 | Tools at work (3 inserts) | 6 s | ●●○○ | ✓ | – | – | – | – | – | – | – |
+| P5 | Men ploughing the paddy | 8 s | ●●○○ | ✓ | – | – | – | – | – | – | – |
+| T1 | Cannon strikes the fort (dusk) | 4 s | ●●○○ | ✓ | – | – | – | – | – | – | – |
+| T2 | Torch-bearing horsemen crest the ridge (night) | 6 s | ●●●● | ✓ | – | – | – | – | – | – | – |
+| T3 | Montage: village fire, temple ringed by fire, the woman, the sky | 10 s | ●●●○ | ✓ | – | – | – | – | – | – | – |
+| T4 | The hand on the throne → the usurper | 8 s | ●●●● | ✓ | – | – | – | – | – | – | – |
 | T5 | Blackout | 2 s | ○○○○ | ✓ | – | – | – | – | – | – | – |
 
 Difficulty: ●○○○ trivial · ●●○○ new set or FX, few figures · ●●●○ new set plus several animated
@@ -46,7 +46,8 @@ Shared work that blocks many shots:
 ## Director's through-lines
 
 1. **One day in the life of the valley.** Peace runs from dawn (P1) through morning (P2, P3) to
-   bright afternoon (P4, P5). Terror arrives at dusk, and the fires turn the sky orange (T3).
+   bright afternoon (P4, P5). Terror arrives at dusk (T1) and plays out at night, lit by torches
+   and fires (T2–T4); the burning village turns the night sky orange (T3d).
    The light itself tells the story; we never need a "time passes" card.
 2. **The same place, twice.** Every Terror shot that can reuse a Peace location does: the fort,
    the village, the temple, the terraces. The audience recognises what is being lost.
@@ -139,6 +140,10 @@ Shared work that blocks many shots:
 - **Light:** dusk; the sky shifts toward a bruised violet-orange.
 - **Action:** a muzzle flash and a puff of smoke from the ridge on the left, then one buruj on the
   fort's wall bursts (flash, debris, a column of smoke).
+- **Were there forts then?** Yes. Many Sahyadri forts are far older than Shivaji Maharaj: Panhala
+  was built by the Shilahara king Bhoja II around 1200, Devagiri was the Yadava capital until Alauddin
+  Khalji's raid of 1296, and Shivneri was an old fort long before his birth. The prologue compresses
+  centuries of invasion into one night, ending in the Sultanate and Mughal era, when cannon were in use.
 - **Why the fort, not a house:** cannons of this era were **siege guns**, used against forts.
   Babur brought field guns to Panipat in 1526, and the Deccan Sultanates cast huge siege guns
   such as Bijapur's Malik-e-Maidan. So the explosion is historically sound (it answers your
@@ -148,24 +153,29 @@ Shared work that blocks many shots:
 ### T2: Horsemen crest the ridge (6 s)
 
 - **Beat:** the invaders arrive; the threat has a face. The terror music starts.
-- **Camera:** low, from the terraces looking up at the ridge road. The riders are **silhouetted
-  against the evening sky**, which reads instantly and needs no interior detail on the figures.
-- **Characters:** 8–12 horsemen with lances and standards, kicking up dust.
+- **Camera:** low, from the terraces looking up at the ridge road. **Night.** The riders are dark
+  silhouettes against the last glow of the sky, each carrying a **burning torch**. The torches are the
+  terror: a line of fire moving down toward the village. It reads instantly, needs no interior detail
+  on the figures, and avoids propaganda (the user's idea: "fire in their hands").
+- **Characters:** 8–12 horsemen with lances, torches and one or two standards, kicking up dust.
 - **Animation:** one gallop cycle (8 frames), reused with offsets, two or three rider and horse
   variants, and dust as particles. **This is the hardest animation in the prologue.** The
   silhouettes and the dust are how we keep it affordable.
 - **Costume (needs research, see D3):** these armies had **no uniforms**. Contemporary Mughal
-  paintings (e.g. the Padshahnama) show riders in varied jamas, turbans and mail. The "green
-  flags" idea is mostly a modern association; period standards were often red, with emblems.
-  Verify this against the Padshahnama plates on Wikimedia Commons before drawing.
+  paintings (e.g. the Padshahnama) show riders in varied jamas, turbans and mail. "Green" (and
+  "black") uniforms are modern associations, not documented. Draw period-accurate shapes
+  (turban, jama, mail, lance, shield) from the Padshahnama plates on Wikimedia Commons; at night
+  the colours sink into silhouette anyway. Standards: period shapes, no specific dynasty's emblem.
+  Torches add orange flicker light on the horses' flanks and the dust (additive glow sprites).
 
 ### T3: Montage (≈ 10 s, four quick shots)
 
 - **a. The village burns (2 s):** the P1/P5 village roofs catch fire; smoke rises. Reuse the
   village art, with fire sprites and smoke particles.
-- **b. The temple (2 s):** the temple courtyard from P2, the deepmal lit by fire instead of lamps,
-  and the Bhagwa flag on the shikhara torn down. This covers story card 2 ("temples wrecked")
-  by implication. See D4.
+- **b. The temple (2 s):** the temple from P2, **still standing, ringed by fire**: the courtyard
+  burning around it, the deepmal lit by the flames instead of lamps, smoke rolling across the
+  shikhara. We never show it being destroyed; the threat is enough. This covers story card 2
+  ("temples wrecked") by implication.
 - **c. The woman (2 s):** a low angle. She is on the ground in the foreground, half-turned away,
   firelight on her. The **legs and shadows** of circling horses pass between her and the camera.
   She raises an arm, and we cut before anything happens. No faces of the riders; nothing shown.
@@ -185,11 +195,13 @@ Shared work that blocks many shots:
   - The result is a reveal by camera move, done with crisp pixels.
 - **Light:** an interior lit only by torches; warm light from the side, deep shadow. The darkest
   shot in the film so far.
-- **Characters:** the general (the largest, most detailed figure in the prologue: a breathing idle
-  and one facial change) and 2–4 soldiers (still, in silhouette).
-- **The "evil smile" (see D5):** I'd suggest **not** a villain's grin. Make it a slight, satisfied
-  settling into the seat: a man who believes this is simply how the world works. That's scarier,
-  and it fits your own card "not everything is black and white".
+- **Characters:** the commander (the largest, most detailed figure in the prologue: a breathing idle
+  and one facial change) and 2–4 soldiers (still, in silhouette). He is an **unnamed invader
+  commander**, not a named dynasty's general: dress from period Deccani/Mughal paintings (jama,
+  turban with sarpech, sash with a katar, rings), no dynasty's flag or emblem in the room.
+- **The expression:** a satisfied settling into the seat that **ends on a subtle, slightly evil
+  smile**: one corner of the mouth lifts as the camera reaches his eyes. Readable for kids and young
+  adults, without becoming a cartoon villain.
 - **Out:** hold on his eyes, then hard cut to black.
 
 ### T5: Blackout (2 s)
@@ -217,24 +229,21 @@ mostly decides one question: **what a 30 px Maratha villager looks like.**
 
 ---
 
-## Decisions for the user
+## Decisions (signed off by the user, session 2)
 
-My recommendation is listed first in each case.
-
-- **D1: Title placement.** Move the "Jai Shivrai" title out of shot 1 and reveal it at the
-  **end of the whole prologue** (as Maharaj sets out for Jawali), or, alternatively, out of the
-  T5 blackout. *Alternative:* keep it over the opening valley as in the look test.
-- **D2: What the cannon hits (T1).** **The fort's buruj** (historically right for siege guns,
-  reuses approved art). *Alternative:* a house in the village, as in your card.
-- **D3: Invaders' dress and flags (T2).** **Research the Padshahnama** and draw what period
-  paintings show (no uniforms, varied jamas, period standards). *Alternative:* green, as in your
-  card. It reads instantly, but the audience may call it inaccurate.
-- **D4: The temple beat (T3b).** **Include it, by implication** (the flag torn down, the deepmal
-  lit by fire). *Alternative:* leave temples to the narration.
-- **D5: The man on the throne (T4).** Who is he? **A Mughal general** as in your card, or an
-  Adilshahi (Bijapur) noble, or a deliberately unnamed "invader". The Deccan was mostly
-  Sultanate territory in Shahji's time, and Jawali's More was an Adilshahi vassal. Also: a
-  quiet, satisfied look (my recommendation) or an open evil smile?
-- **D6: The time-of-day arc.** Dawn → afternoon in Peace, dusk → fire in Terror. *Yes / no.*
-- **D7: The T4 camera.** A tilt-up reveal instead of a zoom-out, to keep the pixels crisp.
-  *Yes / no.*
+- **D1: Title placement.** The title moves out of shot 1 and is revealed at the **end of the whole
+  prologue** (as Maharaj sets out for Jawali).
+- **D2: What the cannon hits (T1).** **A buruj on the fort.** Sahyadri forts predate the invasions,
+  and cannon fits the Sultanate/Mughal end of the era.
+- **D3: Invaders' dress and flags (T2).** No green (or black) uniforms. **Period-accurate dress from
+  the Padshahnama, at night, carrying torches**: terror from fire, not from propaganda.
+  Some creative licence is fine where it serves the mood.
+- **D4: The temple (T3b).** **Standing, surrounded by fire**; never shown being destroyed.
+- **D5: The man on the throne (T4).** **An unnamed invader commander** (the user asked for my
+  recommendation). Why: the prologue covers about 350 years (1296 to the 1630s), so no single power
+  fits; Shahji Raje himself served the Nizamshahi and Adilshahi courts, so naming one as the villain
+  muddies his story and the "not black and white" card; and the game's own enemy (More, an Adilshahi
+  vassal) should come out of the game's story, not the prologue. Expression: satisfied, ending on a
+  **subtle, slightly evil smile**.
+- **D6: Time of day.** Dawn → afternoon for Peace; dusk → **night** for Terror.
+- **D7: The T4 camera.** A tilt-up reveal, not a zoom-out.

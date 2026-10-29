@@ -77,9 +77,10 @@ Notes for planning it:
 
 ## Next steps (agreed direction)
 
-1. ~~Turn `docs/prologue_sequence.png` into `docs/PROLOGUE_SHOTLIST.md`~~ **Drafted (session 2)**,
-   with a shot tracker at the top (update it as shots move through the stages). Waiting for
-   the user's answers on decisions D1–D7 at the end of that file.
+1. ~~Turn `docs/prologue_sequence.png` into `docs/PROLOGUE_SHOTLIST.md`~~ **Signed off (session 2)**,
+   with a shot tracker at the top (update it as shots move through the stages). Decisions D1–D7
+   are recorded at the end of that file (unnamed invader commander, Terror at night with torches,
+   title at the end of the prologue, temple ringed by fire but never shown destroyed).
    The repo is under git since session 2 (branch `main`, no remote yet).
 2. **Character style agreement** (Maharaj + the scout restyle + one villager): research,
    style options, the user picks. This decides the cost of every people shot.
