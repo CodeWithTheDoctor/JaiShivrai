@@ -1,6 +1,22 @@
 # Character style (step 2): research and options
 
-**Status: options v1 shown to the user; waiting for their pick.**
+**Status: v1 options REJECTED; new direction agreed (session 2), proof of concept next.**
+
+## User's verdict on v1 (session 2)
+
+- **A and B "look pretty horrible."** C (their Messenger, restyled) was the best of the three.
+- **Gameplay** (if the game has any controllable play, still undecided): **C** style.
+- **Cinematic prologue:** something more realistic and "pseudo-3D": 2D pixel art that shows
+  different perspectives and has volume (three-quarter views, dramatic angles), not flat side views.
+  Closest reference: **Blasphemous** (hand-drawn pixel art, realistic anatomy, dramatic angles and
+  heavy shadow), **but with real, smooth animation** instead of frame-skipping.
+  *The Last Night* is "way too hardcore" (it is 2D sprites in a 3D-built world, the opposite of what
+  the user wants). Wide shots may still use a smaller, zoomed-out version.
+- **Maharaj:** the **film look** (saffron), not the white jama of the period portraits.
+- **Agreed method to test:** build simple 3D models in Blender (installed; scriptable through Python),
+  pose and animate them, render them at low resolution, then clean up in code (a locked palette,
+  sharp shadow shapes, selective outlines) so they read as pixel art, not 3D. Characters at
+  **12 fps** with full in-betweens; camera and FX smooth. Risk to watch: the "plastic 3D" look.
 Sheet: `art_src/preview/char_styles_v1.png`. In-scene scale test: `char_styles_v1_in_scene.png`
 (+ `_zoom.png`). Generator: `python3 art_src/characters/make_style_sheet.py`.
 

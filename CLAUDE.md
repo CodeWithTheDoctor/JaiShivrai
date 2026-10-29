@@ -84,8 +84,11 @@ Notes for planning it:
    The repo is under git since session 2 (branch `main`, no remote yet).
 2. **Character style agreement** (Maharaj + the scout restyle + one villager): research,
    style options, the user picks. This decides the cost of every people shot.
-   **In progress (session 2):** options A/B/C in `docs/CHARACTER_STYLE.md` and
-   `art_src/preview/char_styles_v1*.png` (code: `art_src/characters/`). B recommended; waiting for the pick.
+   **Session 2:** v1 options (A diorama, B hi-bit, C Messenger) were rejected for cinematics. Agreed:
+   **Blasphemous-like realistic "pseudo-3D" pixel art with smooth 12 fps animation**, made by posing
+   3D models in Blender and rendering them to pixel art with a code clean-up pass. C (Messenger
+   style) is for gameplay, if any. Maharaj in the **film look** (saffron). Details and the user's
+   exact words: `docs/CHARACTER_STYLE.md`. Next: a one-character proof of concept.
 3. Refactor the reusable generators out of `make_valley.py` into `art_src/pixel_toolkit.py`.
 4. **Animatic:** every shot as a rough blockout with timing, in a sequencer scene. Lock pacing.
 5. Polish shot by shot (Peace first, reusing the valley; then Terror).
