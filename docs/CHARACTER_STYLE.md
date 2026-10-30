@@ -388,3 +388,17 @@ the forearm and fall down its outer side; the sword hangs clear of the skirt (as
 skirt self-collision made it unstable); smaller earrings; flag removed from the showcase.
 Gate: 56 → 4 spots; the 4 are the jama emerging below the patka's bottom edge, judged invisible on their crops
 (`art_src/preview/review_v7/`). Known: fingers splay a little; the far eye reads as a line.
+
+## Maharaj 2D hero sprite v1 (session 2, day 2)
+
+For hero moments (first appearance, close and still shots), Maharaj is hand-built 2D pixel art from the user's
+target portrait (tracing allowed by the user). Code: `art_src/hero2d/`.
+- `cutout.py`: GrabCut guided by background/foreground strokes; pale sky removed except over the face; below the hem,
+  only hand-traced leg/foot polygons are kept (the stone's tan top matches the mojari colour); the straight
+  flagpole traced as a line; the scabbard restored along its line.
+- `pixelize.py <cut> <out> 300`: area downsample so the figure is ~300 px (same as the 3D sprite), a 48-colour
+  k-means palette plus forced greens (k-means dropped the shela's green border), lone-pixel cleanup, islands
+  < 60 px removed, a hue-matched dark outline on the silhouette.
+- Output: `art_src/preview/maharaj_hero2d_v1.png` (176×333), comparison `maharaj_hero2d_vs_3d.png`.
+- Known: his raised left foot needs a masonry step in the scene; the sprite is a single still (no animation);
+  movement shots keep using the 3D sprite (v7).
