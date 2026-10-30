@@ -419,3 +419,15 @@ need a scaled or redrawn variant.
 
 The 3D pipeline is retired for Maharaj (the user rejected v7). Next: other poses (idle, walk) inferred from this
 drawing by cutting it into parts and posing them (GAMEDEV_LESSONS §2).
+
+## Maharaj idle animation v1 (session 2, day 2)
+
+`art_src/sprites/make_maharaj_idle.py <strip.png> <preview.gif>` → **`assets/characters/maharaj_idle.png`**
+(24 frames of 297×463 in a horizontal strip, 8 fps, a 3 s loop) and `art_src/preview/maharaj_idle_v1.gif` (2×).
+Whole-pixel moves only, every frame built from the untouched sprite by the same function (no drift):
+- breath: everything above chest row 137 rises 1 px (frames 7–18). That row is duplicated; it was chosen
+  automatically as the most vertical row in the chest, so the stretch is invisible;
+- sway (frames 11–20, lagging the breath): the tassel moves 1 px out (a column duplicated beside it); the shela tip
+  1 px in (it sits at the canvas edge);
+- blink at frame 20: skin from the cheek fills the eye, plus a dark lash line (the left eye's lash row is one lower).
+Reviewed: frame-to-frame diffs (changes only at the designed frames, so no flicker) and 8–12× crops of each part.
