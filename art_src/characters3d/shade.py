@@ -139,11 +139,12 @@ FACE_COL = {'l': (26, 16, 12), 'w': (232, 222, 204), 'i': (34, 20, 12), 'b': (22
 STAMPS = {   # drawn for a face turned to screen-RIGHT (mirrored otherwise); 'near'/'far' eye in 3/4
     # Calm, steady, resolute. Heavy brows sit right on the eyes and dip toward the nose (deep-set gaze);
     # heavy upper lids; dark irises; a firm straight mouth under the moustache (m) with a lower lip (p).
-    'front': {'eye': ['lllll', '.wiiw'], 'brow': ['bbbb.', '.bbbb'], 'tilak': ['r.r', '.r.'],
-              'lip': ['mmmm', '.pp.']},
-    'tq': {'eye_near': ['lllll', 'wwiil'], 'eye_far': ['lll', '.ii'], 'brow_near': ['bbbb.', '.bbbb'],
-           'brow_far': ['bbb', '.bb'], 'tilak': ['r.r', '.r.'], 'lip': ['mmm', '.pp']},
-    'profile': {'eye_near': ['lll', '.wi'], 'brow_near': ['bbbb', '.bbb'], 'tilak': ['r', 'r'], 'lip': ['mm', '.p']},
+    'front': {'eye': ['.lll.', 'lwiiw', '.....'], 'brow': ['bbbb.', '.....'], 'tilak': ['r.r', '.r.'],
+              'lip': []},
+    # 3/4 and profile: OPEN eyes looking where the face points: lid line, the white, then the iris
+    'tq': {'eye_near': ['.lll', 'lwii'], 'eye_far': ['ll', 'wi'], 'brow_near': ['bbbb'],
+           'brow_far': ['bbb'], 'tilak': ['r.r', '.r.'], 'lip': []},
+    'profile': {'eye_near': ['ll', 'wi'], 'brow_near': ['bbb'], 'tilak': ['r', 'r'], 'lip': []},
 }
 
 
@@ -198,7 +199,7 @@ def stamp_face(out, prefix, depth):
                 _put(out, S['brow_' + which], *A['brow' + k][:2], mirror=not right)
     if visible('tilak'):
         _put(out, S['tilak'], *A['tilak'][:2])
-    if visible('lip'):
+    if S.get('lip') and visible('lip'):
         _put(out, S['lip'], A['lip'][0], A['lip'][1], mirror=not right)
 
 

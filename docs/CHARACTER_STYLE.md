@@ -349,3 +349,19 @@ ears, nose, nose bridge as children); shoulders → upper/lower arms → hands �
 each, pivot at the knuckle); legs → feet → toes. It sits at x≈-6.19, faces -Y, pelvis origin z 0.96, head
 origin z 1.51 (head 0.235 m tall). Its hierarchy matches our joint rig, so its pieces can be parented to
 our joints (rotate +90° about Z so -Y becomes +X). Head render: `art_src/preview/maharaj_v6_basehead.png`.
+
+## Maharaj v6 (session 2, day 2): built and reviewed
+
+Fixes made during the review, each found by measurement:
+- **Skirt bunching** when the knee rose: the clip test showed 7,010 jama/right-hand overlaps (the hand trapped the
+  cloth against the thigh). Maharaj's hands are no longer cloth colliders; the hand rests just above the cloth.
+- **The skirt climbed to the chest** (overlapping malas and the sun pendant): it is pinned at the hips (z > −0.14).
+- **The patka was hidden at the front**: the raised knee sat at hip height in front of the waist. A material-ID
+  debug render showed it. The stone is now ~36 cm, the foot further forward, and the hand rests just above the knee.
+  Visible patka pixels: 0 → ~1,400. The torso shape also now ends inside the patka band, and the lean is shared by
+  hips (10°) and chest (7°).
+- **The flag swept across his face**: the pole is behind his right shoulder and the wind blows backward (−X).
+- **The left hand was open on the hilt**: the fingers curl about their knuckles (80° grip; 18° relaxed on the knee).
+- **Eyes read closed and looking down** (the head inherited the lean): head pitch −20°; open-eye stamps.
+- **The clip test was in object space** (BVHTree.FromObject): it is now built from world-space vertices.
+  Final counts are all at legitimate contacts (hand on the jama, patka over the jama waist, flag on its pole).

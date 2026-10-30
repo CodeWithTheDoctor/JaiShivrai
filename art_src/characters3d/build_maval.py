@@ -575,6 +575,8 @@ def add_cloth(ob, pin_above, stiff=6.0, mass=0.15):
 
 def add_colliders():
     for o in meshes:
+        if MH and str(o.get('g', '')).startswith('hand'):
+            continue                 # Maharaj's hands rest on cloth (the knee) without trapping it
         if o.get('g') in ('sword', 'hilt', 'mala', 'sun', 'jewel', 'tassel', 'turra', 'kada', 'pearls', 'plume', 'knot',
                           'hair', 'beard', 'moustache', 'head') or o['mat'] == 'pagdi_red':
             continue
@@ -636,11 +638,11 @@ elif MODE == 'hero':
         for j in joints:
             j.keyframe_insert('rotation_euler', frame=F)
         root.keyframe_insert('location', frame=F)
-    cl = [add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.16 if MH else 0.1)] + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]
+    cl = [add_cloth(SKIRT, -0.14 if MH else 0.03, stiff=4.0, mass=0.2 if MH else 0.1)]   # Maharaj: held at the hips, under the patka + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]
     if MH and SHELA is not None:
         cl.append(add_cloth(SHELA, 0, stiff=2.5, mass=0.14))
     if MH and globals().get('SHELA_ARM') is not None:
-        cl.append(add_cloth(SHELA_ARM, 0, stiff=2.0, mass=0.12))
+        cl.append(add_cloth(SHELA_ARM, 0, stiff=0.9, mass=0.12))
     if FLAG is not None:
         cl.append(add_cloth(FLAG, 0, stiff=2.0, mass=0.06))
         bpy.ops.object.effector_add(type='WIND', location=(1.0, -0.2, 2.0), rotation=(0, math.radians(-90), math.radians(-10)))
@@ -672,7 +674,7 @@ elif MODE == 'hero':
                     key = (o.get('g') or o['mat']) + ':' + (o.parent.name if o.parent else '')
                     hits[key] = hits.get(key, 0) + n
             print('CLIPTEST %-10s %4d %s' % (c.get('g') or c['mat'], sum(hits.values()), sorted(hits.items(), key=lambda kv: -kv[1])[:6]))
-    for name, az, el in (('hero', 28, -6), ('front', -10, -2), ('side', -85, 0), ('tq', -40, -4)):
+    for name, az, el in (('hero', 28, 5), ('front', -10, 4), ('side', -85, 2), ('tq', -40, 4)):   # about waist level, like the portrait
         aim(az, el, target=(0, 0, 1.0))
         bpy.context.view_layer.update()
         render_passes(name)
@@ -687,6 +689,8 @@ elif MODE == 'headcam':
         render_passes(name)
 elif MODE == 'turn':
     set_stand()
+    for o in [o for o in scene.objects if o.get('g') in ('flag', 'pole')]:
+        o.hide_render = True                       # no flag in the plain turnaround
     joints = [o for o in scene.objects if o.type == 'EMPTY']
     scene.render.fps = 12
     scene.frame_start, scene.frame_end = 1, 30
@@ -694,9 +698,11 @@ elif MODE == 'turn':
         for j in joints:
             j.keyframe_insert('rotation_euler', frame=F)
         root.keyframe_insert('location', frame=F)
-    tcl = [add_cloth(SKIRT, 0.03, stiff=4.0, mass=0.1)] + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]
+    tcl = [add_cloth(SKIRT, -0.075 if MH else 0.03, stiff=4.0, mass=0.16 if MH else 0.1)] + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]
     if MH and SHELA is not None:
         tcl.append(add_cloth(SHELA, 0, stiff=2.5, mass=0.14))
+    if MH and globals().get('SHELA_ARM') is not None:
+        tcl.append(add_cloth(SHELA_ARM, 0, stiff=0.9, mass=0.12))
     for m in tcl:
         m.point_cache.frame_start, m.point_cache.frame_end = 1, 30
     add_colliders()

@@ -20,8 +20,8 @@ SHELA_ARM = None
 ROCK = None
 # A warrior's torso: broad shoulders, a barrel chest, a thick waist (the Maval frame was far too lean)
 MH_TORSO = [(0.42, 0.068, 0.095, 0.01), (0.395, 0.11, 0.205, 0.012), (0.34, 0.135, 0.228, 0.018),
-            (0.24, 0.142, 0.21, 0.024), (0.12, 0.125, 0.185, 0.014), (0.0, 0.116, 0.17),
-            (-0.12, 0.116, 0.17)]
+            (0.24, 0.142, 0.21, 0.024), (0.12, 0.125, 0.185, 0.014), (0.03, 0.114, 0.168),
+            (-0.04, 0.11, 0.162)]                       # ends INSIDE the patka band (it poked out when he leans)
 
 
 def mh_skirt(pelvis):
@@ -290,14 +290,15 @@ def set_hero():
     from mathutils import Vector, Matrix
     legs['L'][0].rotation_euler = (deg(-3), deg(2), 0)                # standing leg, straight, a little out
     legs['L'][1].rotation_euler = (0, deg(3), 0)
-    chest.rotation_euler = (0, deg(4), deg(-8))                         # leaning a touch over the raised knee
-    head.rotation_euler = (0, deg(-5), deg(22))                         # chin up, looking to his left, far away
+    chest.rotation_euler = (0, deg(7), deg(-8))                         # leaning over the raised knee (portrait),
+    pelvis.rotation_euler = (0, deg(10), 0)                             # shared between hips and chest
+    head.rotation_euler = (0, deg(-20), deg(22))                        # chin level despite the lean: eyes on the horizon
     plant()
     bpy.context.view_layer.update()
     ground = 0.0
     R = root.matrix_world.translation
     # the right foot up on a stone ~40 cm high, a stride forward and a little out
-    ank = Vector((R.x + 0.34, R.y - 0.15, ground + 0.40 + 0.06))
+    ank = Vector((R.x + 0.44, R.y - 0.15, ground + 0.36 + 0.06))           # a stone ~36 cm high: the thigh slopes down, the waist stays clear
     ik_leg('R', ank, Vector((R.x + 1.2, R.y - 0.3, R.z + 0.6)))
     an = legs['R'][2]
     an.rotation_euler = (an.parent.matrix_world.to_quaternion().inverted() @ Matrix.Identity(3).to_quaternion()).to_euler('XYZ')
@@ -306,16 +307,26 @@ def set_hero():
     P = pelvis.matrix_world
     hilt = HILT.matrix_world.translation
     ik_arm('L', hilt + Vector((0.0, 0.0, 0.03)), P @ Vector((-0.25, 0.55, 0.25)))
+    curl_fingers('L', 80, 35)                                         # gripping the hilt
+    curl_fingers('R', 18, 8)                                          # relaxed, resting on the knee
     knee = legs['R'][1].matrix_world.translation
-    ik_arm('R', knee + Vector((0.03, -0.01, 0.07)), P @ Vector((-0.1, -0.7, 0.2)))
+    hipR = legs['R'][0].matrix_world.translation
+    rest = hipR.lerp(knee, 0.8) + Vector((0.0, -0.01, 0.1))           # on the thigh just above the knee, over the jama
+    ik_arm('R', rest, P @ Vector((-0.1, -0.7, 0.2)))
     # the stone under the right foot
     bpy.context.view_layer.update()
     foot = legs['R'][2].matrix_world.translation
-    bpy.ops.mesh.primitive_cube_add(size=1)
-    ROCK = bpy.context.active_object
+    import random
+    rnd = random.Random(7)
     top = foot.z - 0.06
-    ROCK.scale = (0.5, 0.42, top); ROCK.location = (foot.x + 0.05, foot.y, top / 2)
-    ROCK.modifiers.new('bev', 'BEVEL').width = 0.04
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1)
+    ROCK = bpy.context.active_object
+    for v in ROCK.data.vertices:                   # a rough basalt block: jittered, flat-topped, flat-bottomed
+        v.co.x *= 0.3 + rnd.uniform(-0.03, 0.03); v.co.y *= 0.26 + rnd.uniform(-0.03, 0.03)
+        v.co.z = min(max(v.co.z * 0.6, -0.5), 0.42) + rnd.uniform(-0.02, 0.02)
+    ROCK.scale = (1.0, 1.0, top / 0.92); ROCK.location = (foot.x + 0.05, foot.y, top * 0.5)
+    for f in ROCK.data.polygons:
+        f.use_smooth = False
     ROCK.data.materials.append(ID_MATS['stone']); ROCK['mat'] = 'stone'; ROCK['g'] = 'rock'
     ROCK.rotation_euler = (0, 0, deg(8))
     ROCK['grp'] = 60
@@ -427,13 +438,30 @@ def mh_anatomy_hand(wr, side):
         _skin(o, 'skin', 'hand' + S)
         if 'finger' in o.name or 'thumb' in o.name:
             o['soft'] = 1
+    HANDS[S] = objs
     return objs
+
+
+HANDS = {}
+
+
+def curl_fingers(side, deg_fingers, deg_thumb):
+    """Curl the fingers toward the palm about their knuckles (the wrist frame; fingers hang along -Z
+    at rest, and the palm faces the body), so the hand grips (hilt) or rests (knee)."""
+    from mathutils import Matrix
+    sgn = -1 if side == 'L' else 1
+    for o in HANDS.get(side, []):
+        a = deg_thumb if 'thumb' in o.name else (deg_fingers if 'finger' in o.name else 0)
+        if not a:
+            continue
+        m = o.matrix_basis.copy(); loc = m.translation.copy()
+        o.matrix_basis = Matrix.Translation(loc) @ Matrix.Rotation(math.radians(a * sgn), 4, 'X') @ Matrix.Translation(-loc) @ m
 
 
 def mh_shela_arm(el):
     """The shela's fall down the left arm (portrait): brocade hanging from the forearm, simulated as cloth."""
     global SHELA_ARM
-    r = ribbon(el, (0.0, 0.0, -0.06), 0.15, 0.5, mat='shela', nx=6, nz=16)
+    r = ribbon(el, (0.0, 0.07, -0.04), 0.13, 0.48, mat='shela', nx=6, nz=16)
     r['g'] = 'shela_arm'; r['border'] = 1
     SHELA_ARM = r
     return r
