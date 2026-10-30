@@ -402,3 +402,20 @@ target portrait (tracing allowed by the user). Code: `art_src/hero2d/`.
 - Output: `art_src/preview/maharaj_hero2d_v1.png` (176×333), comparison `maharaj_hero2d_vs_3d.png`.
 - Known: his raised left foot needs a masonry step in the scene; the sprite is a single still (no animation);
   movement shots keep using the 3D sprite (v7).
+
+## Maharaj sprite from the user's pixel art (session 2, day 2) — CURRENT
+
+The user: "the 3d one looks awful still… the 2d one… the background isn't cropped properly. Use this pixel art of
+Maharaj. Turn that into a sprite… Feel free to trace, infer various positions etc. AI art is allowed now."
+Source: `art_src/refs/user/maharaj_pixel_source.jpeg` (pixel art on a 5 px grid, JPEG, white background).
+
+`art_src/sprites/make_maharaj_sprite.py <out.png>`: detects the grid phase, samples each 5×5 cell by the median of
+its centre 3×3 (no JPEG blur), removes the background by flood fill from the border, removes ENCLOSED background
+pockets (pure neutral white ≥ 50 cells: inside the arms; smaller neutral spots are pearl highlights and stay),
+defringes light neutral edge cells, snaps to a 64-colour palette, cleans lone pixels and specks.
+Output: **`assets/characters/maharaj_hero.png` (297×461, native resolution)**; check sheet
+`art_src/preview/maharaj_sprite_v1_check.png`. At 960×540 he stands ~460 px tall: a hero shot as-is; smaller shots
+need a scaled or redrawn variant.
+
+The 3D pipeline is retired for Maharaj (the user rejected v7). Next: other poses (idle, walk) inferred from this
+drawing by cutting it into parts and posing them (GAMEDEV_LESSONS §2).

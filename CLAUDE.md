@@ -103,6 +103,12 @@ Notes for planning it:
 6. Narration (user, ElevenLabs website, or the ElevenLabs MCP after a Claude Code restart).
 
 
+## HANDOFF (session 2, day 2, latest)
+
+**Maharaj = `assets/characters/maharaj_hero.png`**, made from the user's own pixel-art image (AI art and tracing
+are now allowed by the user). The 3D Maharaj (art_src/characters3d) is retired; the user found it awful.
+See the last section of `docs/CHARACTER_STYLE.md`. Next: idle and walk poses inferred from the drawing.
+
 ## HANDOFF (session 2, day 2) — Maharaj v6 shown to the user
 
 v6 reviewed and shown: `art_src/preview/maharaj_v6_vs_portrait.png`, `maharaj_v6_hero.png`, `maharaj_v6_heads.png`,
