@@ -3,12 +3,12 @@
  - sway: the jire-top tassel and the shela's free tip swing 1 px out and back, lagging the breath
  - blink: once per loop, one frame
 24 frames at 8 fps (3 s). Every frame is built from the untouched original by the same function.
-python3 make_maharaj_idle.py <out_strip.png> <out_preview.gif>"""
+python3 make_maharaj_idle.py <out_strip.png> <out_preview.gif> [source.png]"""
 import sys, math
 import numpy as np
 from PIL import Image
 
-SRC = '../../assets/characters/maharaj_hero.png'
+SRC = sys.argv[3] if len(sys.argv) > 3 else '../../assets/characters/maharaj_standing.png'
 N, FPS, PAD = 24, 8, 2
 base = np.asarray(Image.open(SRC).convert('RGBA'))
 H0, W0 = base.shape[:2]

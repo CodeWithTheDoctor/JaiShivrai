@@ -211,6 +211,8 @@ Lessons from two projects. Intentionally incomplete - add to it as new lessons c
   object gives exact intersection counts. Far better than squinting at renders.
 - **Small faces need designed pixels:** at ~16 px a face built from 3D spheres reads as an emoji. Project
   face anchors to the screen per frame and stamp hand-designed eyes and brows (front/3-4/profile).
+- **Aseprite MCP (pixel-mcp) is stateless per call:** selections and the clipboard do not survive between
+  calls. Use one `aseprite -b --script` Lua script for multi-step edits (Image:getPixel/drawPixel, layers, saveAs).
 - **Measure, don't eyeball:** per-frame head-top and foot-bottom pixel rows; a debug render that
   colours each piece by its joint finds clipping in one shot.
 

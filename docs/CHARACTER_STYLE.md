@@ -431,3 +431,20 @@ Whole-pixel moves only, every frame built from the untouched sprite by the same 
   1 px in (it sits at the canvas edge);
 - blink at frame 20: skin from the cheek fills the eye, plus a dark lash line (the left eye's lash row is one lower).
 Reviewed: frame-to-frame diffs (changes only at the designed frames, so no flicker) and 8–12× crops of each part.
+
+## Maharaj standing flat + its idle (session 2, day 2)
+
+The user: the hero pose "only makes sense if Maharaj has one foot on a rock… create an idle standing pose when flat
+on ground". They also said I did better with Aseprite than Blender, so this was done in Aseprite.
+- **The Aseprite MCP is stateless per call** (each command is a separate batch process): a selection or clipboard
+  made in one call is gone in the next, so select → copy → paste across calls silently does nothing. Single-call
+  ops (draw_pixels, get_pixels) work. For real edits, run ONE Lua script: `aseprite -b --script-param ... --script`.
+- `art_src/sprites/aseprite/maharaj_standing.lua` → `maharaj_standing.aseprite` (layers: legs under body) and
+  **`assets/characters/maharaj_standing.png`**: the raised leg and its mojari erased below the measured hem edge
+  (y = 324 + 0.4·(x − 70)); a new straight left leg from the planted right leg's churidar (rows 368–419, below the
+  right hem's edge, then the constant-width near-ankle rows 404–419 repeated so the outline never steps); the left
+  mojari moved down onto the ground (+12, +42), without the old leg's cuff.
+- Idle: `make_maharaj_idle.py <strip> <gif> <source>` → **`assets/characters/maharaj_standing_idle.png`**
+  (24 frames, 8 fps) and `art_src/preview/maharaj_standing_idle_v1.gif`; the legs never change across frames.
+- Known: the left hand still rests where the knee was (it now reads as resting on the thigh); the left side of the
+  hem is still raised (it reads as the jama's flare).
