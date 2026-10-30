@@ -335,7 +335,6 @@ if MH:
     if LOOK == 'darbar':
         mh_shela(chest)
         mh_shela_arm(arms['L'][1])
-        FLAG = mh_flag(pelvis)
     if LOOK == 'rann':
         mh_armor(chest)
         FLAG = mh_flag(pelvis)
@@ -638,7 +637,7 @@ elif MODE == 'hero':
         for j in joints:
             j.keyframe_insert('rotation_euler', frame=F)
         root.keyframe_insert('location', frame=F)
-    cl = [add_cloth(SKIRT, -0.14 if MH else 0.03, stiff=4.0, mass=0.2 if MH else 0.1)]   # Maharaj: held at the hips, under the patka + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]
+    cl = [add_cloth(SKIRT, -0.17 if MH else 0.03, stiff=4.0, mass=0.2 if MH else 0.1)]   # Maharaj: held at the hips, under the patka + [add_cloth(e, -0.01, stiff=10.0, mass=0.12) for e in SASH_ENDS]
     if MH and SHELA is not None:
         cl.append(add_cloth(SHELA, 0, stiff=2.5, mass=0.14))
     if MH and globals().get('SHELA_ARM') is not None:
@@ -653,31 +652,61 @@ elif MODE == 'hero':
     for F in range(1, 71):
         scene.frame_set(F)
     if MH:
+        freeze_cloth()                         # the cloth keeps its settled shape; now place the hand ON it
+        place_hand_on_jama()
+    CLIP = []                                  # every cloth/body overlap, with sample world positions (review.py)
+    if MH:
         from mathutils.bvhtree import BVHTree
         dg = bpy.context.evaluated_depsgraph_get()
-        allm = [o for o in scene.objects if o.type == 'MESH']
-        cloth = [o for o in allm if any(m.type == 'CLOTH' for m in o.modifiers)]
+        allm = [o for o in scene.objects if o.type == 'MESH' and not o.hide_render]
+        cloth = [o for o in allm if o in (SKIRT, SHELA, globals().get('SHELA_ARM')) or o in SASH_ENDS or o is FLAG]
+        geo = {}
         def world_tree(o):          # BVHTree.FromObject is in OBJECT space: build it from world-space vertices
             me = o.evaluated_get(dg).to_mesh()
             mw = o.matrix_world
-            t = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+            V = [mw @ v.co for v in me.vertices]; F = [tuple(p.vertices) for p in me.polygons]
             o.evaluated_get(dg).to_mesh_clear()
-            return t
+            geo[o] = (V, F)
+            return BVHTree.FromPolygons(V, F)
         trees = {o: world_tree(o) for o in allm}
+        import json
         for c in cloth:
-            hits = {}
+            V, F = geo[c]
             for o in allm:
                 if o is c:
                     continue
-                n = len(trees[c].overlap(trees[o]))
-                if n:
-                    key = (o.get('g') or o['mat']) + ':' + (o.parent.name if o.parent else '')
-                    hits[key] = hits.get(key, 0) + n
-            print('CLIPTEST %-10s %4d %s' % (c.get('g') or c['mat'], sum(hits.values()), sorted(hits.items(), key=lambda kv: -kv[1])[:6]))
+                pairs = trees[c].overlap(trees[o])
+                if not pairs:
+                    continue
+                pts = []
+                for i, _ in pairs[:: max(1, len(pairs) // 12)][:12]:
+                    poly = F[i]; cen = sum((V[k] for k in poly), Vector()) / len(poly)
+                    pts.append(tuple(cen))
+                CLIP.append({'cloth': c.get('g') or c['mat'], 'other': o.get('g') or o['mat'],
+                             'other_parent': o.parent.name if o.parent else '', 'count': len(pairs), 'points': pts})
+        for e in sorted(CLIP, key=lambda e: -e['count']):
+            print('CLIPTEST %-10s x %-12s %5d' % (e['cloth'], e['other'] + ':' + e['other_parent'], e['count']))
+        with open(os.path.join(OUT, 'clip.json'), 'w') as fh:
+            json.dump(CLIP, fh)
+
+    def clip_project(tag):
+        """Project the overlap sample points into this view (pixel x, y, normalised depth) for review.py."""
+        from bpy_extras.object_utils import world_to_camera_view
+        import json
+        R_ = scene.render.resolution_x
+        out = []
+        for e in CLIP:
+            for pt in e['points']:
+                u = world_to_camera_view(scene, cam, Vector(pt))
+                out.append({'cloth': e['cloth'], 'other': e['other'], 'x': u.x * R_, 'y': (1 - u.y) * R_,
+                            'd': (u.z - 2.0) / 4.0})
+        with open(os.path.join(OUT, f'{tag}_clip.json'), 'w') as fh:
+            json.dump(out, fh)
     for name, az, el in (('hero', 28, 5), ('front', -10, 4), ('side', -85, 2), ('tq', -40, 4)):   # about waist level, like the portrait
         aim(az, el, target=(0, 0, 1.0))
         bpy.context.view_layer.update()
         render_passes(name)
+        clip_project(name)
 elif MODE == 'headcam':
     set_stand()
     bpy.context.view_layer.update()

@@ -30,10 +30,12 @@ def mh_skirt(pelvis):
                                (-0.46, 0.226, 0.254), (-0.56, 0.246, 0.27), (-0.66, 0.262, 0.282)],
               seg=56, pleats=15, amp=0.09, cap=False)
     # a wide patka, wrapped in two layers
-    tube('sash', pelvis, [(0.16, 0.124, 0.178), (0.11, 0.136, 0.19), (0.05, 0.138, 0.193),
-                          (-0.01, 0.136, 0.19), (-0.06, 0.132, 0.186), (-0.085, 0.126, 0.18)], pleats=15, amp=0.05)
-    ends = [ribbon(pelvis, (0.17, dy, -0.03), 0.08, 0.44) for dy in (0.115, 0.055)]
-    return sk, ends
+    tube('sash', pelvis, [(0.16, 0.13, 0.184), (0.11, 0.142, 0.196), (0.05, 0.144, 0.2),
+                          (-0.01, 0.143, 0.198), (-0.06, 0.142, 0.196), (-0.11, 0.144, 0.198)], pleats=15, amp=0.05)
+    k1 = part('sphere', 'sash', pelvis, loc=(0.12, 0.165, 0.04), scale=(0.05, 0.05, 0.045)); k1['g'] = 'patka_knot'
+    k2 = part('cone', 'sash', pelvis, loc=(0.145, 0.185, -0.015), r1=0.045, r2=0.02, depth=0.08,
+              rot=(math.radians(-15), math.radians(10), 0)); k2['g'] = 'patka_knot'
+    return sk, []
 
 
 def ribbon(parent, loc, width, length, mat='sash', nx=4, nz=14):
@@ -97,9 +99,9 @@ def mh_head(head):
                  rot=(math.radians(-38 * y), 0, 0)); t['g'] = 'moustache'
     # --- gold hoop earrings from the real lobes, with a pearl drop
     for y in (1, -1):
-        h = part('torus', 'boss', head, loc=(0.012, 0.092 * y, 0.034), R=0.017, r=0.0038,
+        h = part('torus', 'boss', head, loc=(0.012, 0.09 * y, 0.04), R=0.013, r=0.0034,
                  rot=(math.radians(90), 0, 0)); h['g'] = 'jewel'
-        p = part('sphere', 'pearl', head, loc=(0.012, 0.094 * y, 0.016), scale=(0.009, 0.009, 0.01)); p['g'] = 'jewel'
+        p = part('sphere', 'pearl', head, loc=(0.012, 0.092 * y, 0.026), scale=(0.007, 0.007, 0.008)); p['g'] = 'jewel'
 
     # --- THE JIRE-TOP, from the portrait: compact and rounded, wrapped in alternating red and orange bands
     # with gold zari stripes; a gold fan on the top; a gold tassel with a pearl strand on the left side.
@@ -180,8 +182,8 @@ def mh_leg(side, hp, feet):
 def mh_sword(pelvis):
     """Talwar tucked in the patka on the left hip: red velvet scabbard with gold fittings, gold hilt."""
     y = 0.2
-    sc = part('cube', 'shela', pelvis, loc=(-0.07, y + 0.07, -0.25), scale=(0.026, 0.02, 0.66),
-              rot=(math.radians(16), math.radians(38), 0)); sc['g'] = 'sword'
+    sc = part('cube', 'shela', pelvis, loc=(-0.07, y + 0.13, -0.24), scale=(0.026, 0.02, 0.66),
+              rot=(math.radians(24), math.radians(38), 0)); sc['g'] = 'sword'      # clear of the flared jama
     hg = part('cube', 'boss', pelvis, loc=(0.17, y - 0.01, 0.06), scale=(0.022, 0.022, 0.09),
               rot=(0, math.radians(38), 0)); hg['g'] = 'hilt'
     kg = part('torus', 'boss', pelvis, loc=(0.2, y - 0.01, 0.08), R=0.04, r=0.006,
@@ -198,7 +200,7 @@ def mh_shela(chest):
     global SHELA
     path = [(0.186, 0.05), (0.192, 0.12), (0.186, 0.26), (0.14, 0.4), (0.045, 0.465), (-0.05, 0.465),
             (-0.14, 0.39), (-0.185, 0.24), (-0.192, 0.1), (-0.188, 0.05)]     # (x, z): tucked into the patka at both ends
-    ys = [0.1 + 0.11 * j / 6 for j in range(7)]                                # shoulder top / outer chest
+    ys = [0.118 + 0.1 * j / 6 for j in range(7)]                               # shoulder top / outer chest, outside the malas
     me = bpy.data.meshes.new('shela'); bm = bmesh.new(); vs = {}
     # resample the path densely so the cloth has enough vertices to drape
     pts = []
@@ -290,16 +292,16 @@ def set_hero():
     from mathutils import Vector, Matrix
     legs['L'][0].rotation_euler = (deg(-3), deg(2), 0)                # standing leg, straight, a little out
     legs['L'][1].rotation_euler = (0, deg(3), 0)
-    chest.rotation_euler = (0, deg(7), deg(-8))                         # leaning over the raised knee (portrait),
-    pelvis.rotation_euler = (0, deg(10), 0)                             # shared between hips and chest
-    head.rotation_euler = (0, deg(-20), deg(22))                        # chin level despite the lean: eyes on the horizon
+    chest.rotation_euler = (0, deg(-2), deg(-6))                        # UPRIGHT, chest open (he read as bent over)
+    pelvis.rotation_euler = (0, deg(1), 0)
+    head.rotation_euler = (0, deg(-6), deg(16))                         # chin level, eyes on the horizon to his left
     plant()
     bpy.context.view_layer.update()
     ground = 0.0
     R = root.matrix_world.translation
     # the right foot up on a stone ~40 cm high, a stride forward and a little out
-    ank = Vector((R.x + 0.44, R.y - 0.15, ground + 0.36 + 0.06))           # a stone ~36 cm high: the thigh slopes down, the waist stays clear
-    ik_leg('R', ank, Vector((R.x + 1.2, R.y - 0.3, R.z + 0.6)))
+    ank = Vector((R.x + 0.36, R.y - 0.3, ground + 0.45 + 0.06))            # a ~45 cm step, forward and OUT: the knee is beside the waist, not in front
+    ik_leg('R', ank, Vector((R.x + 1.0, R.y - 0.7, R.z + 0.6)))
     an = legs['R'][2]
     an.rotation_euler = (an.parent.matrix_world.to_quaternion().inverted() @ Matrix.Identity(3).to_quaternion()).to_euler('XYZ')
     plant()
@@ -308,11 +310,9 @@ def set_hero():
     hilt = HILT.matrix_world.translation
     ik_arm('L', hilt + Vector((0.0, 0.0, 0.03)), P @ Vector((-0.25, 0.55, 0.25)))
     curl_fingers('L', 80, 35)                                         # gripping the hilt
-    curl_fingers('R', 18, 8)                                          # relaxed, resting on the knee
+    curl_fingers('R', 4, 4)                                           # flat, resting on the knee
     knee = legs['R'][1].matrix_world.translation
-    hipR = legs['R'][0].matrix_world.translation
-    rest = hipR.lerp(knee, 0.8) + Vector((0.0, -0.01, 0.1))           # on the thigh just above the knee, over the jama
-    ik_arm('R', rest, P @ Vector((-0.1, -0.7, 0.2)))
+    ik_arm('R', knee + Vector((0.0, 0.0, 0.2)), P @ Vector((-0.1, -0.7, 0.2)))   # hovering; set on the cloth after the sim
     # the stone under the right foot
     bpy.context.view_layer.update()
     foot = legs['R'][2].matrix_world.translation
@@ -459,10 +459,31 @@ def curl_fingers(side, deg_fingers, deg_thumb):
 
 
 def mh_shela_arm(el):
-    """The shela's fall down the left arm (portrait): brocade hanging from the forearm, simulated as cloth."""
+    """The shela's fall over the left forearm (portrait): it lies OVER the top of the forearm and falls down
+    its outer side. Built in the elbow's frame: at rest the forearm hangs along -Z; once the arm swings
+    forward into the pose, the elbow's -X side faces up, so the cloth starts on -X and wraps to the outer
+    side (+Y), then hangs. Pinned where it lies on the arm; the rest is simulated."""
     global SHELA_ARM
-    r = ribbon(el, (0.0, 0.07, -0.04), 0.13, 0.48, mat='shela', nx=6, nz=16)
-    r['g'] = 'shela_arm'; r['border'] = 1
+    rows = []                                   # (x, y) around the forearm, then straight down the outer side
+    for k in range(6):                          # over the top: from -X round to +Y (radius just outside the sleeve)
+        t = k / 5 * math.pi / 2
+        rows.append((-0.078 * math.cos(t), 0.078 * math.sin(t), 0.0))
+    for k in range(1, 12):                      # the fall, beyond the sleeve on the outer side
+        rows.append((0.0, 0.078 + 0.04 * k, 0.0))
+    zs = [-0.06 - 0.13 * j / 5 for j in range(6)]          # the cloth's width runs along the forearm
+    me = bpy.data.meshes.new('shela_arm'); bm = bmesh.new(); vs = {}
+    for i, (x, y, _) in enumerate(rows):
+        for j, z in enumerate(zs):
+            vs[i, j] = bm.verts.new((x, y, z))
+    for i in range(len(rows) - 1):
+        for j in range(len(zs) - 1):
+            bm.faces.new([vs[i, j], vs[i + 1, j], vs[i + 1, j + 1], vs[i, j + 1]])
+    bm.to_mesh(me); bm.free(); me.shade_smooth()
+    r = bpy.data.objects.new('shela_arm', me); scene.collection.objects.link(r)
+    r.parent = el
+    me.materials.append(ID_MATS['shela']); r['mat'] = 'shela'; r['g'] = 'shela_arm'; r['border'] = 1
+    vg = r.vertex_groups.new(name='pin')
+    vg.add([v.index for v in me.vertices if v.co.y < 0.06], 1.0, 'REPLACE')      # the part lying on the arm
     SHELA_ARM = r
     return r
 
@@ -477,3 +498,49 @@ def ik_leg(side, target, pole):
         ik_arm(side, target, pole, a=0.44, b=0.42)
     finally:
         arms[side] = saved
+
+
+def freeze_cloth():
+    """After the simulation: bake every cloth object into a fixed mesh, so things can be placed ON the cloth."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in [o for o in scene.objects if o.type == 'MESH' and any(m.type == 'CLOTH' for m in o.modifiers)]:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        for m in [m for m in o.modifiers if m.type == 'CLOTH']:
+            o.modifiers.remove(m)
+        o.data = me
+    bpy.context.view_layer.update()
+
+
+def place_hand_on_jama():
+    """Rest the right hand ON the jama over the knee: raycast down onto the (frozen) cloth, put the palm there,
+    fingers forward over the knee."""
+    from mathutils import Vector, Matrix
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = SKIRT.evaluated_get(dg).to_mesh(); mw = SKIRT.matrix_world
+    tree = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    SKIRT.evaluated_get(dg).to_mesh_clear()
+    knee = legs['R'][1].matrix_world.translation
+    hit = None
+    nrm = Vector((0, 0, 1))
+    for dx in (0.0, -0.03, -0.06):
+        hit, n_, _, _ = tree.ray_cast(knee + Vector((dx, 0.0, 0.4)), Vector((0, 0, -1)))
+        if hit is not None:
+            nrm = n_ if n_.z > 0 else -n_
+            break
+    if hit is None:                                                        # the knee is out of the jama: rest on it
+        hit = knee + Vector((0.0, 0.0, 0.075))
+        print('HAND: resting directly on the knee')
+    # the hand lies ALONG the cloth: its axis is 'forward' projected onto the surface at the contact point
+    fwd = Vector((1.0, 0.0, 0.0)); along = (fwd - nrm * fwd.dot(nrm)).normalized()
+    wrist_target = hit + nrm * 0.045 - along * 0.07                        # the palm sits on the surface
+    sh, el, wr = arms['R']
+    ik_arm('R', wrist_target, pelvis.matrix_world @ Vector((-0.2, -0.75, 0.25)), a=0.28, b=0.235)
+    q = Vector((0, 0, -1)).rotation_difference(along)
+    wr.rotation_euler = (wr.parent.matrix_world.to_quaternion().inverted() @ q).to_euler('XYZ')
+    # KEY the placed arm: otherwise the render re-evaluates the animation and silently restores the old pose
+    for j in (sh, el, wr):
+        j.keyframe_insert('rotation_euler', frame=scene.frame_current)
+    bpy.context.view_layer.update()
+    print('HAND: placed on the jama at', tuple(round(v, 3) for v in hit), 'wrist now at',
+          tuple(round(v, 3) for v in wr.matrix_world.translation))

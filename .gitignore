@@ -29,3 +29,6 @@ __pycache__/
 art_src/refs/inspo_film/
 art_src/refs/basemesh_dl/
 !art_src/preview/maharaj_v6_*
+!art_src/preview/maharaj_v7_*
+!art_src/preview/review_v7/
+!art_src/preview/review_v7/*

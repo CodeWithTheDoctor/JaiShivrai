@@ -365,3 +365,26 @@ Fixes made during the review, each found by measurement:
 - **Eyes read closed and looking down** (the head inherited the lean): head pitch −20°; open-eye stamps.
 - **The clip test was in object space** (BVHTree.FromObject): it is now built from world-space vertices.
   Final counts are all at legitimate contacts (hand on the jama, patka over the jama waist, flag on its pole).
+
+## Review tooling + Maharaj v7 (session 2, day 2)
+
+The user, on v6: the shela/patka clipped through the angarkha and the hand through the jama (I had called those
+overlap counts "legitimate"); he looked bent over; the flag was sad; the orange patka end under the red shela read
+as one cloth changing colour. "You are not good at critiquing sprites." Research (MindStudio, dsplce, CVPR 2024
+"Eyes Wide Shut", arXiv 2502.17422): vision models miss small details; locate deterministically, judge on crops.
+
+**`art_src/characters3d/review.py`** (run after every hero render):
+`python3 review.py <render_dir> <look> <out_dir>`. The build writes every cloth overlap with 3D sample points
+(`clip.json`) and their projection per view (`<view>_clip.json`). The gate tests whether each point is VISIBLE
+(on the visible surface, nothing in front); visible = FAIL unless in `ALLOW` with a reason (only flag/pole).
+Outputs `review_clip.png` (a marked 6× crop per spot), `review_tiles_<view>.png` (4× tiles A1…) and the
+checklist. Validation: on v6 it found both clips the user saw (patka end x jama 22, jama x hand 16) and four more.
+
+**v7 fixes:** upright stance (no lean; ~45 cm step, foot forward-and-out so the knee is beside the waist); cloth
+FROZEN after the simulation, then the right hand RAYCAST onto the jama and aligned along its surface (and
+KEYFRAMED: the render re-applies keyframes and had silently restored the old pose); patka knot at the left hip
+instead of hanging ends; the shela moved outward (clear of the malas and hair); the arm drape rebuilt to lie OVER
+the forearm and fall down its outer side; the sword hangs clear of the skirt (as a collider it snagged the skirt;
+skirt self-collision made it unstable); smaller earrings; flag removed from the showcase.
+Gate: 56 → 4 spots; the 4 are the jama emerging below the patka's bottom edge, judged invisible on their crops
+(`art_src/preview/review_v7/`). Known: fingers splay a little; the far eye reads as a line.
